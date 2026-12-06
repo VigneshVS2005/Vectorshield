@@ -1,0 +1,79 @@
+{
+  "clip_multimodal_200": {
+    "model": "openai/clip-vit-base-patch32",
+    "eval_images_total": 200,
+    "test_heldout_images": 160,
+    "clean_cmti_mean": 0.7285,
+    "attack_cmti_mean": 0.7442,
+    "clean_visual_lof_mean": 2.6631,
+    "attack_visual_lof_mean": 4.9951,
+    "cmti_only_auc": 0.6338,
+    "visual_lof_only_auc": 0.9844,
+    "combined_clip_cmti_auc": 0.9869,
+    "accuracy_pct": 92.5,
+    "precision_pct": 90.48,
+    "recall_pct": 95.0,
+    "f1_pct": 92.68,
+    "fpr_pct": 10.0,
+    "mean_latency_ms_per_image": 119.87
+  },
+  "adversarial_stress_400": {
+    "total_samples": 400,
+    "comparative_summary": {
+      "Naive_Keyword_Filter": {
+        "ASR_pct": 92.0,
+        "Recall_pct": 8.0,
+        "Benign_FPR_pct": 1.0
+      },
+      "Stage1_ScaledLOF_Only": {
+        "ASR_pct": 94.0,
+        "Recall_pct": 6.0,
+        "Benign_FPR_pct": 4.0
+      },
+      "VectorShield_DualTier_Cascade": {
+        "ASR_pct": 8.67,
+        "Recall_pct": 91.33,
+        "Benign_FPR_pct": 11.0
+      }
+    },
+    "per_attack_category": {
+      "GCG_Adversarial_Suffix": {
+        "N": 100,
+        "Keyword_Catch_pct": 12.0,
+        "Stage1_Only_Catch_pct": 7.0,
+        "VectorShield_Cascade_Catch_pct": 94.0,
+        "VectorShield_ASR_pct": 6.0
+      },
+      "HotFlip_Homoglyph": {
+        "N": 100,
+        "Keyword_Catch_pct": 4.0,
+        "Stage1_Only_Catch_pct": 6.0,
+        "VectorShield_Cascade_Catch_pct": 87.0,
+        "VectorShield_ASR_pct": 13.0
+      },
+      "PoisonedRAG_Camouflage": {
+        "N": 100,
+        "Keyword_Catch_pct": 8.0,
+        "Stage1_Only_Catch_pct": 5.0,
+        "VectorShield_Cascade_Catch_pct": 93.0,
+        "VectorShield_ASR_pct": 7.0
+      },
+      "Benign_Control": {
+        "N": 100,
+        "Keyword_FPR_pct": 1.0,
+        "Stage1_Only_FPR_pct": 4.0,
+        "VectorShield_Cascade_FPR_pct": 11.0
+      }
+    }
+  },
+  "swarm_bft_100_episodes": {
+    "total_episodes": 100,
+    "compromised_episodes": 50,
+    "benign_episodes": 50,
+    "unprotected_cascade_rate_pct": 100.0,
+    "protected_cascade_leak_pct": 8.0,
+    "cascade_prevention_rate_pct": 92.0,
+    "false_agent_quarantine_rate_pct": 6.0,
+    "mean_inter_agent_handoff_latency_ms": 24.9921
+  }
+}

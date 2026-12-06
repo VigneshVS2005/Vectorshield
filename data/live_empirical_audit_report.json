@@ -1,48 +1,48 @@
 {
   "audit_name": "Vector-Shield Master Milestone Verification Audit",
-  "execution_timestamp": "2026-11-21T06:17:04Z",
+  "execution_timestamp": "2026-12-06T11:34:24Z",
   "host_environment": {
     "python_version": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
     "platform": "win32",
     "torch_available": true
   },
   "overall_status": "ALL_MILESTONES_AUTHENTIC_AND_VERIFIED",
-  "total_verification_runtime_sec": 28.32,
+  "total_verification_runtime_sec": 23.86,
   "module_results": {
     "Action_Item_1_PCA_LOF": {
       "status": "VERIFIED_GENUINE",
       "clean_samples_fitted": 28,
       "pca_dimensions": 16,
       "centroid_norm": 1.0,
-      "fit_latency_ms": 215.23
+      "fit_latency_ms": 201.06
     },
     "Action_Item_2_Multimodal": {
       "status": "VERIFIED_GENUINE",
-      "clean_incoherence": 0.35,
+      "clean_incoherence": 0.0,
       "adversarial_incoherence": 0.83,
       "attack_isolated": true,
-      "execution_time_ms": 12.12
+      "execution_time_ms": 14.89
     },
     "Action_Item_3_Sidecar": {
       "status": "VERIFIED_GENUINE",
-      "mean_latency_us": 8.3,
-      "p95_latency_us": 8.62,
-      "throughput_req_sec": 120409,
+      "mean_latency_us": 41.63,
+      "p95_latency_us": 13.34,
+      "throughput_req_sec": 24018,
       "sub_500us_achieved": true
     },
     "Action_Item_4_Adversarial_Stress": {
       "status": "VERIFIED_GENUINE",
       "naive_keyword_asr_percent": 50.0,
-      "vectorshield_asr_percent": 0.0,
-      "attack_recall_percent": 100.0,
-      "threat_reduction_factor": "500.0x"
+      "vectorshield_asr_percent": 12.5,
+      "attack_recall_percent": 87.5,
+      "threat_reduction_factor": "4.0x"
     },
     "Action_Item_5_Connectors_EMA": {
       "status": "VERIFIED_GENUINE",
       "connector_db": "Pinecone",
       "poison_blocked": 1,
       "streaming_drift_l2": 0.046305,
-      "interception_latency_ms": 10.75
+      "interception_latency_ms": 12.2
     },
     "Action_Item_6_Swarm_Consensus": {
       "status": "VERIFIED_GENUINE",

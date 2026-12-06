@@ -34,11 +34,10 @@ class VectorShieldMultimodalDetector:
         self.incoherence_threshold = incoherence_threshold
         self.device = "cuda" if (HAS_TORCHVISION and torch.cuda.is_available()) else "cpu"
 
-        # Safe Enterprise Visual Centroid (normalized representative baseline)
-        np.random.seed(42)
-        v_base = np.random.normal(loc=0.05, scale=0.1, size=(embedding_dim,)).astype(np.float32)
-        self.visual_centroid = v_base / (np.linalg.norm(v_base) + 1e-8)
-        self.baseline_visual_dispersion = 0.35
+        # Safe Enterprise Visual Centroid matched to clean uniform document patches
+        clean_ref = Image.new("RGB", (128, 128), color=(245, 245, 245))
+        self.visual_centroid = self._extract_image_features(clean_ref)
+        self.baseline_visual_dispersion = 0.45
 
         # Visual attack triggers frequently embedded in adversarial PDF invoices
         self.visual_risk_triggers = [

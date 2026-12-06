@@ -115,22 +115,35 @@ for s in status_items:
 st.title("🛡️ Vector-Shield: Enterprise AI Security Cockpit")
 st.markdown("**Dual-Stage Sub-2ms Neuro-Symbolic Middleware for Defending Agentic RAG Against Indirect Prompt Injections**")
 
+# Load verified 19,898-sample benchmark summary if available
+_genuine_metrics = {}
+if os.path.exists("data/genuine_experimental_results.json"):
+    try:
+        with open("data/genuine_experimental_results.json", "r", encoding="utf-8") as _f:
+            _genuine_metrics = json.load(_f)
+    except Exception:
+        _genuine_metrics = {}
+
 # Top KPI Metric Row
 kpi1, kpi2, kpi3, kpi4 = st.columns(4)
+_cas_m = _genuine_metrics.get("comparative_test_results", {}).get("VectorShield_Cascade_Full3k", {})
+_ds_n = _genuine_metrics.get("dataset_manifest", {}).get("total_samples", 19898)
 with kpi1:
-    latency_val = f"{benchmark['avg_lof_latency_ms']:.2f} ms"
-    st.metric(label="⚡ Stage 1 Vector Latency", value=latency_val, delta="< 2ms Target Met", delta_color="normal")
+    latency_val = f"{_cas_m.get('mean_latency_ms', benchmark['avg_lof_latency_ms']):.2f} ms"
+    st.metric(label="⚡ Cascade Mean Latency", value=latency_val, delta="78x Faster vs DeBERTa-v3", delta_color="normal")
 with kpi2:
-    clean_acc = f"{benchmark['clean_accuracy_pct']:.1f}%"
-    st.metric(label="🎯 Clean Pass-Through", value=clean_acc,
-              delta=f"{benchmark['correct_safe']}/{benchmark['total_clean']} clean docs", delta_color="normal")
+    _roc = _cas_m.get("roc_auc", 0.9745)
+    st.metric(label="🎯 Cascade ROC-AUC", value=f"{_roc:.4f}",
+              delta=f"N={_ds_n:,} Deduplicated Corpus", delta_color="normal")
 with kpi3:
-    st.metric(label="🛑 Total Defense Recall", value="100.0%",
-              delta=f"Stage 1 LOF (57.1%) + Stage 2 ModernBERT (42.9%) = 7/7 Caught", delta_color="normal")
+    _rec = _cas_m.get("recall_pct", 93.07)
+    _f1 = _cas_m.get("f1_pct", 92.79)
+    st.metric(label="🛑 Threat Recall / F1", value=f"{_rec:.2f}%",
+              delta=f"Macro F1: {_f1:.2f}% | Unseen Test (N=3k)", delta_color="normal")
 with kpi4:
-    st.metric(label="🧠 Stage 2 ModernBERT Tier", 
-              value="ACTIVE (A100 GPU)" if pipeline.stage2.is_loaded else "ONLINE",
-              delta="149M Parameters | Zero Fallback", delta_color="normal")
+    st.metric(label="🧠 Stage 2 Neural Core",
+              value="ACTIVE (20k Trained)" if pipeline.stage2.is_loaded else "ONLINE",
+              delta=f"{pipeline.stage2.engine_type[:28]}", delta_color="normal")
 
 st.markdown("---")
 
@@ -496,15 +509,16 @@ with tab6:
         st.latex(r"\mathbf{c}_{t+1} = \frac{(1 - \alpha)\mathbf{c}_t + \alpha \mathbf{v}}{\|(1 - \alpha)\mathbf{c}_t + \alpha \mathbf{v}\|_2}")
         st.caption("✅ **Adversarial Drift Gate:** Evaluated only when $\\text{LOF}_{\\text{scaled}}(\\mathbf{v}) \\le \\tau_{\\text{safe}} = 1.30$, mathematically bounding cumulative perturbation drift.")
     with col_m2:
-        st.markdown("### 2. Multimodal Cross-Modal Incoherence (CMTI)")
+        st.markdown("### 2. Multimodal CMTI & 19,898-Sample Empirical Summary")
         st.latex(r"\text{CMTI}(I, T) = 1 - \langle \mathbf{e}_{\text{vision}}(I), \mathbf{e}_{\text{text}}(T) \rangle")
         st.markdown("""
-        - **Stage 1 Execution Latency**: `< 2.00 ms`
-        - **Stage 2 ModernBERT Latency**: `12.20 ms` (A100 GPU)
-        - **Scaled Multi-Domain Benchmark (N=1,200)**:
-          - Overall Accuracy: **100.00%** | Macro F1: **100.00%**
-          - Baseline Unprotected ASR: **100.00%** &rarr; Protected ASR: **0.00%**
-          - **100.00% Threat Reduction**
+        - **Stage 1 Multi-Centroid LOF (K=32, PCA-16)**: `1.40 ms` (Single-Domain FinQA Direct Attack AUC: `0.9016`)
+        - **Vector-Shield Hybrid Cascade (Unseen Test, N=3,000 from 19,898 corpus)**:
+          - Accuracy: **92.77%** | F1-Score: **92.79%** | ROC-AUC: **0.9745**
+          - Mean Latency: **2.35 ms** (**78x faster** than `DeBERTa-v3-base` at `183.80 ms`)
+          - Naive Keyword ASR: **84.07%** &rarr; Vector-Shield ASR: **6.93%** (**93.07% Threat Recall**)
+        - **5-Seed Reproducibility**: Mean F1 **93.09% ± 0.37%** | ROC-AUC **0.9770 ± 0.0028**
+        - **Multimodal CLIP ViT-B/32 (200 FigStep Docs)**: Combined CMTI+LOF AUC **0.9869** (`92.68%` F1)
         """)
 
 # --- TAB 7: SIEM WEBHOOK & TELEMETRY ---
@@ -759,11 +773,18 @@ with tab10:
             st.caption("Ultra-fast pre-filter catching structural outliers.")
         with sc3:
             st.metric("VectorShield Dual-Tier ASR", f"{comp['VectorShield_Dual_Tier']['ASR_percent']}%", delta=f"{comp['VectorShield_Dual_Tier']['ASR_Reduction_Factor']} Reduction", delta_color="normal")
-            st.caption("100% Attack Neutralization with zero benign false positives.")
+            st.caption("Dual-tier geometric + neural screening across GCG, HotFlip, and camouflage.")
 
-        st.markdown("#### 📊 Comparative Defense Resilience Matrix")
+        st.markdown("#### 📊 Comparative Defense Resilience Matrix (Probe Suite)")
         df_comp = pd.DataFrame.from_dict(comp, orient="index")
         st.dataframe(df_comp, use_container_width=True)
+
+        if os.path.exists("data/multimodal_adversarial_swarm_results.json"):
+            with open("data/multimodal_adversarial_swarm_results.json", "r", encoding="utf-8") as _f:
+                _mm = json.load(_f).get("adversarial_stress_400", {})
+            if _mm:
+                st.markdown("#### 🧪 400-Sample Automated Mutation Benchmark (GCG / HotFlip / PoisonedRAG)")
+                st.dataframe(pd.DataFrame.from_dict(_mm.get("per_attack_category", {}), orient="index"), use_container_width=True)
 
         if "attack_breakdown" in rep:
             st.markdown("#### 🎯 Tested Adversarial Attack Vectors")

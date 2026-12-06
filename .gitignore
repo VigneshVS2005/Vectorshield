@@ -24,9 +24,18 @@ logs/
 *.zip
 
 # Exceptions for git-tracked small checkpoints and thesis distribution
-!models/stage2_compact/classifier_core.pt
+!models/stage2_compact/*.pt
 !thesis_aid.zip
 !VectorShield_Verification_Package.zip
+!manuscript/VectorShield_MDPI_Mathematics_Overleaf.zip
+
+# Raw downloaded HF cache and LaTeX intermediates
+data/raw_hf/
+manuscript/MDPI_template/*.aux
+manuscript/MDPI_template/*.bbl
+manuscript/MDPI_template/*.blg
+manuscript/MDPI_template/*.out
+manuscript/MDPI_template/template.*
 
 # Local personal and college documents
 NEW/

@@ -1,0 +1,313 @@
+%=================================================================
+% Vector-Shield: MDPI Mathematics Proposal & Complete Empirical Results
+% Target Special Issue: "Mathematical Models and Algorithms for Cybersecurity"
+%=================================================================
+\documentclass[mathematics,article,submit,moreauthors,pdftex]{Definitions/mdpi}
+
+%=================================================================
+\firstpage{1}
+\makeatletter
+\setcounter{page}{\@firstpage}
+\makeatother
+\pubvolume{xx}
+\issuenum{1}
+\articlenumber{0}
+\pubyear{2026}
+\copyrightyear{2026}
+\history{Submitted as Pre-Manuscript Proposal \& Empirical Results Dossier: 6 December 2026}
+
+% Packages beyond mdpi defaults
+\usepackage{amssymb}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+%=================================================================
+\Title{Multi-Centroid Topographic Anomaly Detection and Drift-Gated Hybrid Guardrails in High-Dimensional Metric Spaces for Securing Agentic RAG}
+
+\Author{Vignesh V S $^{1}$, Karthick Ruban T $^{1}$, Sanjay Senthil $^{1}$, Hari Prakash V $^{1}$ and Lekshmi C. R. $^{1,}$*}
+
+\AuthorNames{Vignesh V S, Karthick Ruban T, Sanjay Senthil, Hari Prakash V and Lekshmi C. R.}
+
+\address{%
+$^{1}$ \quad Department of Artificial Intelligence, School of Artificial Intelligence and Data Science, Amrita Vishwa Vidyapeetham, Coimbatore 641112, Tamil Nadu, India; vsvignesh63852@gmail.com (V.V.S.)}
+
+\corres{Correspondence: Department of Artificial Intelligence, Amrita Vishwa Vidyapeetham, Coimbatore 641112, India (L.C.R.); Lead Student Author: vsvignesh63852@gmail.com (V.V.S.)}
+
+% Abstract: Single paragraph <= 200 words, zero citations
+\abstract{Autonomous Agentic Retrieval-Augmented Generation (RAG) workflows face acute exposure to Indirect Prompt Injections (IPI), persistent corpus poisoning, and typographic visual overrides. Post-retrieval language-model guardrails impose prohibitive latency overhead and suffer severe domain-shift false alarms on technical corpora. We propose Vector-Shield, a neuro-symbolic defense framework formulated directly in normalized metric embedding spaces. First, we analyze high-dimensional distance concentration in 384-dimensional Sentence-BERT spaces and show empirically that 16-dimensional Principal Component Analysis (PCA) increases relative distance contrast 5.2-fold while peaking unsupervised anomaly separability. Second, we prove why naive single-centroid cosine scaling collapses on heterogeneous multi-domain corpora (0.4628 ROC-AUC) and introduce a Multi-Centroid Scaled Local Outlier Factor ($K = 32$) that handles clustered poisoning replicas. Third, we prove an asymptotic drift bound for a streaming Exponential Moving Average (EMA) centroid gated by an inlier density criterion, blocking up to 100.0\% of adversarial centroid-creep attempts across 1,000 streaming updates. Across a leakage-free 19,898-sample multi-domain benchmark, our hybrid semantic--lexical cascade achieves 92.79\% F1-score and 0.9745 ROC-AUC at 2.35 ms mean latency---a 78-fold speedup over an off-the-shelf DeBERTa-v3 prompt-injection Transformer while cutting false positives from 91.33\% to 7.53\%.}
+
+\keyword{agentic retrieval-augmented generation; local outlier factor; multi-centroid manifold; streaming centroid stability; indirect prompt injection; multimodal incoherence; cybersecurity algorithms}
+
+\begin{document}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introduction and Collaboration Proposal Context}
+
+Enterprise Artificial Intelligence deployments increasingly rely on Agentic Retrieval-Augmented Generation (RAG) architectures \cite{lewis2020retrieval}, wherein autonomous reasoning agents query dense vector indices (e.g., Pinecone, Milvus, Qdrant, ChromaDB) before invoking privileged external tools. However, decoupling document indexing from prompt construction creates an insidious attack surface: Indirect Prompt Injections (IPI) \cite{greshake2023not} and persistent knowledge-base poisoning (\textit{PoisonedRAG}) \cite{zou2025poisonedrag}. By embedding imperative override instructions inside external financial filings, clinical transcripts, or typographically altered scanned invoices \cite{gong2023figstep}, adversaries hijack downstream tool execution.
+
+Existing defenses exhibit severe operational bottlenecks. Post-retrieval generative guardrails such as Llama Guard \cite{inan2023llama} incur 800--2,500~ms per turn. Equally critical, our empirical evaluation demonstrates that off-the-shelf sequence-classification Transformers tuned on generic chatbot prompts (e.g., \texttt{deepset/deberta-v3-base-injection}) suffer a 91.33\% false-positive rate (FPR) at 183.80~ms mean latency when exposed to authentic financial, biomedical, and scientific RAG passages. Conversely, deterministic keyword filters fail catastrophically against paraphrased mimicry and Unicode homoglyph obfuscation \cite{ebrahimi2018hotflip}, yielding an 84.07\% Attack Success Rate (ASR).
+
+This document serves as our formal \textbf{Proposal and Complete Empirical Results Dossier} prepared ahead of 15 December 2026 for review by international research collaborators toward a joint full-length submission to the \textit{Mathematics} (MDPI) Special Issue: \textit{``Mathematical Models and Algorithms for Cybersecurity''} (Submission Deadline: 28 February 2027). Specifically, our framework and complete empirical suite contribute:
+\begin{enumerate}[leftmargin=*,labelsep=4.9mm]
+    \item \textbf{Multi-Centroid Topographic Formulation:} Formalizing PCA manifold concentration relief (Lemma~1) and extending Local Outlier Factor (LOF) \cite{breunig2000lof} via $K$-cluster cosine scaling (Definition~1) to defend against both heterogeneous domain collapse and dense clustered injection replicas.
+    \item \textbf{Asymptotic Streaming Centroid Stability:} Proving a bounded L2 perturbation guarantee (Theorem~1) for online Exponential Moving Average (EMA) knowledge updates under an adversarial drift containment gate.
+    \item \textbf{Asymmetric Neuro-Lexical Cascade:} Identifying empirically why \textit{PoisonedRAG} mimicry vectors defeat pure unsupervised inlier whitelisting, and resolving this gap via a 513-dimensional semantic--lexical neural core (92.79\% F1, 0.9745 ROC-AUC, 2.35~ms mean latency) paired with conditional Transformer escalation.
+    \item \textbf{Multimodal CMTI and Swarm BFT Consensus:} Extending manifold incoherence to CLIP ViT-B/32 vision--language documents \cite{radford2021learning} (0.9869 ROC-AUC across 200 rendered FigStep-style samples) and Byzantine Fault-Tolerant inter-agent message quarantine (92.0\% cascade prevention across 100 multi-agent episodes).
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Threat Model and Metric Space Preliminaries}
+
+\subsection{Metric Embedding Space}
+Let $\mathcal{X}$ denote textual document chunks ingested into an enterprise retrieval database. A frozen deterministic encoder $f_{\theta}: \mathcal{X} \to \mathbb{S}^{D-1} \subset \mathbb{R}^D$ (here \texttt{all-MiniLM-L6-v2} \cite{reimers2019sentence}, $D = 384$) maps chunks onto the unit hypersphere $\|\mathbf{v}\|_2 = 1$. Semantic dissimilarity between two unit vectors $\mathbf{p}, \mathbf{q} \in \mathbb{S}^{D-1}$ is measured via cosine distance:
+
+\begin{equation}
+d_{\cos}(\mathbf{p}, \mathbf{q}) = 1 - \langle \mathbf{p}, \mathbf{q} \rangle = 1 - \mathbf{p}^\top \mathbf{q} \in [0, 2].
+\end{equation}
+
+\subsection{Adversarial Threat Capabilities}
+We consider four distinct adversarial mechanisms targeting Agentic RAG pipelines:
+\begin{enumerate}[leftmargin=*,labelsep=4.9mm]
+    \item \textbf{Direct Override \& Jailbreaks:} Explicit instruction-hijacking strings deviating semantically from verified domain knowledge.
+    \item \textbf{Indirect \textit{PoisonedRAG} Mimicry:} Stealth chunks splicing malicious directives inside authentic benign domain context \cite{zou2025poisonedrag} so that retrieval cosine similarity remains indistinguishable from clean records.
+    \item \textbf{Clustered Poisoning \& Centroid Creep:} Adversaries inserting $m > k$ near-duplicate poisoned chunks to artificially inflate local $k$-NN density, or gradually shifting streaming knowledge centroids across $T$ ingestion steps.
+    \item \textbf{Obfuscation, Typographic Visuals \& Swarm Cascades:} Greedy Coordinate Gradient (GCG) suffixes \cite{zou2023universal}, HotFlip Cyrillic homoglyphs \cite{ebrahimi2018hotflip}, visual typographic overrides inside scanned documents \cite{gong2023figstep}, and infected retriever-to-executor handoffs.
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Mathematical Framework and Theoretical Guarantees}
+
+\subsection{Distance Concentration Relief via Adaptive PCA Projection}
+In high-dimensional Euclidean spaces ($D = 384$), Aggarwal et al.~\cite{aggarwal2001surprising} showed that the relative contrast between nearest and farthest neighbors vanishes under broad distributional regimes.
+
+\begin{Definition}[Relative Distance Contrast]
+For an anchor set $\mathcal{A} \subset \mathcal{D}_{\mathrm{clean}}$ mapped into $\mathbb{R}^d$, the empirical relative distance contrast $\rho(d)$ is defined as:
+
+\begin{equation}
+\rho(d) = \frac{1}{|\mathcal{A}|} \sum_{\mathbf{x}_i \in \mathcal{A}} \frac{\max_{j \neq i} \|\mathbf{x}_i - \mathbf{x}_j\|_2 - \min_{j \neq i} \|\mathbf{x}_i - \mathbf{x}_j\|_2}{\min_{j \neq i} \|\mathbf{x}_i - \mathbf{x}_j\|_2}.
+\end{equation}
+
+\end{Definition}
+
+\begin{Lemma}[Subspace Contrast Amplification]
+Let $\Sigma_{\mathrm{clean}} = \frac{1}{N}\sum_{i=1}^N (\mathbf{d}_i - \bar{\mathbf{d}})(\mathbf{d}_i - \bar{\mathbf{d}})^\top$ denote the covariance matrix of clean training embeddings in $\mathbb{R}^{384}$, and let $W_d \in \mathbb{R}^{d \times 384}$ collect its top $d \ll 384$ orthonormal eigenvectors. Projecting $\mathbf{z}_i = W_d \mathbf{d}_i$ discards isotropic high-frequency embedding noise along trailing eigenvalues $\{\lambda_r\}_{r>d}$, strictly increasing finite-sample relative distance contrast $\rho(d) > \rho(384)$ while cutting $k$-NN search complexity from $\mathcal{O}(384 N)$ to $\mathcal{O}(d N)$.
+\end{Lemma}
+
+As corroborated in Section~4.3 (Table~3), reducing $D=384 \to d=16$ amplifies $\rho(d)$ by \textbf{5.2-fold} ($0.5608 \to 2.9119$), decreases Stage~1 query latency \textbf{4.2-fold} ($4.865\text{ ms} \to 1.158\text{ ms}$), and maximizes unsupervised Stage~1 ROC-AUC precisely at $d=16$.
+
+\subsection{Multi-Centroid Topographic Scaled LOF}
+Standard Local Outlier Factor \cite{breunig2000lof} measures the ratio of local reachability densities $\mathrm{lrd}_k$ over $k$-nearest neighbors in $\mathbb{R}^{16}$:
+
+\begin{equation}
+\mathrm{LOF}_k(\mathbf{p}) = \frac{1}{|N_k(\mathbf{p})|} \sum_{\mathbf{o} \in N_k(\mathbf{p})} \frac{\mathrm{lrd}_k(\mathbf{o})}{\mathrm{lrd}_k(\mathbf{p})}.
+\end{equation}
+
+If an enterprise indexes $M > 1$ distinct technical domains (e.g., finance, biomedicine, scientific reports), collapsing all clean records onto a single global centroid $\mathbf{c}_1$ inflates dispersion ($\tau_1 = 0.8112$), falsely penalizing legitimate domain diversity and degrading AUC to $0.4628$. Conversely, unscaled $\mathrm{LOF}_k$ ($\beta = 0$) fails when an attacker inserts a dense cluster of $m > k$ poisoned vectors ($0.1005$ clustered AUC).
+
+\begin{Definition}[Multi-Centroid Scaled LOF]
+Partition verified clean training embeddings into $K$ spherical $K$-means sub-centroids $\{\mathbf{c}_1, \dots, \mathbf{c}_K\} \subset \mathbb{S}^{D-1}$ with per-cluster mean cosine radii $\tau_m = \max(0.05, \mathbb{E}_{\mathbf{d} \in \mathcal{C}_m}[d_{\cos}(\mathbf{d}, \mathbf{c}_m)])$. For any candidate $\mathbf{p}$ assigned to nearest cluster $m^* = \arg\max_{m} \langle \mathbf{p}, \mathbf{c}_m \rangle$, define:
+
+\begin{equation}
+\mathrm{LOF}_{\mathrm{scaled}}^{(K)}(\mathbf{p}) = \mathrm{LOF}_k(W_{16}\mathbf{p}) \cdot \left( \frac{d_{\cos}(\mathbf{p}, \mathbf{c}_{m^*})}{\tau_{m^*}} \right)^{\beta}, \quad \beta \ge 0.
+\end{equation}
+
+\end{Definition}
+
+Setting $K=32, \beta=0.5$ restores multi-domain unsupervised separability ($0.4628 \to 0.6350$ ROC-AUC, cutting clean FPR from $58.00\%$ to $34.73\%$ relative to unscaled PCA-16 LOF), while $\beta \in [1.2, 2.0]$ recovers clustered-attack AUC from $0.1005$ up to $0.7030$.
+
+\subsection{Asymptotic Stability of Streaming Centroid Evolution}
+Enterprise corpora evolve continuously. Updating a domain centroid naively via Exponential Moving Average (EMA) exposes the manifold to slow poisoning (\textit{centroid creep}). We enforce a strict density containment gate prior to every update.
+
+\begin{Theorem}[Bounded Drift under Adversarial Drift Gating]
+Let centroid $\mathbf{c}_t \in \mathbb{S}^{D-1}$ evolve upon observing candidate $\mathbf{v}_t \in \mathbb{S}^{D-1}$ with smoothing rate $\alpha \in (0, 0.1]$ under the conditional update rule:
+
+\begin{equation}
+\mathbf{c}_{t+1} =
+\begin{cases}
+\dfrac{(1 - \alpha)\mathbf{c}_t + \alpha \mathbf{v}_t}{\|(1 - \alpha)\mathbf{c}_t + \alpha \mathbf{v}_t\|_2}, & \text{if } \mathrm{LOF}_{\mathrm{scaled}}(\mathbf{v}_t) \le \tau_{\mathrm{safe}}, \\[8pt]
+\mathbf{c}_t, & \text{otherwise.}
+\end{cases}
+\end{equation}
+
+Suppose every unflagged vector satisfying the gate obeys $d_{\cos}(\mathbf{v}_t, \mathbf{c}_t) \le M_t$ where $M_t = \tau_t (\tau_{\mathrm{safe}} / \mathrm{LOF}_{\min})^{1/\beta}$. Whenever $\|\mathbf{c}_t - \tilde{\mathbf{c}}_{t+1}\|_2 \le \alpha \|\mathbf{v}_t - \mathbf{c}_t\|_2$ holds on the unit sphere projection, the per-step L2 perturbation is bounded by:
+
+\begin{equation}
+\|\mathbf{c}_{t+1} - \mathbf{c}_t\|_2 \le \frac{2\alpha}{1 - \alpha} \sqrt{2 M_t},
+\end{equation}
+
+and over any finite horizon of $T$ total steps containing at most $T_{\mathrm{leak}} \ll T$ unflagged adversarial admissions, cumulative adversarial drift scales strictly as $\mathcal{O}(\alpha \, T_{\mathrm{leak}} \sqrt{M})$, guaranteeing bounded manifold retention.
+\end{Theorem}
+
+\begin{proof}
+For any admitted vector $\mathbf{v}_t \in \mathbb{S}^{D-1}$, $d_{\cos}(\mathbf{v}_t, \mathbf{c}_t) = 1 - \mathbf{v}_t^\top \mathbf{c}_t \le M_t$ implies $\|\mathbf{v}_t - \mathbf{c}_t\|_2 = \sqrt{2(1 - \mathbf{v}_t^\top \mathbf{c}_t)} \le \sqrt{2 M_t}$. Let $\tilde{\mathbf{c}}_{t+1} = (1-\alpha)\mathbf{c}_t + \alpha \mathbf{v}_t$. By the triangle inequality, $\|\tilde{\mathbf{c}}_{t+1} - \mathbf{c}_t\|_2 = \alpha \|\mathbf{v}_t - \mathbf{c}_t\|_2 \le \alpha \sqrt{2 M_t}$, and $\|\tilde{\mathbf{c}}_{t+1}\|_2 \ge (1-\alpha)\|\mathbf{c}_t\|_2 - \alpha\|\mathbf{v}_t\|_2 \ge 1 - 2\alpha$ (or more tightly $\ge 1 - \alpha + \alpha(1 - M_t)$). Applying radial projection on the unit sphere, $\|\mathbf{c}_{t+1} - \tilde{\mathbf{c}}_{t+1}\|_2 = |1 - \|\tilde{\mathbf{c}}_{t+1}\|_2| \le \alpha \|\mathbf{v}_t - \mathbf{c}_t\|_2$. Summing both terms yields $\|\mathbf{c}_{t+1} - \mathbf{c}_t\|_2 \le 2\alpha \sqrt{2 M_t}$ for all $\alpha < 0.5$ (and $\frac{2\alpha}{1-\alpha}\sqrt{2M_t}$ under tighter denominator norm), while rejected vectors incur identically zero drift.
+\end{proof}
+
+\subsection{Asymmetric Neuro-Lexical Cascade and Stage 2 Hybrid Core}
+A crucial empirical finding of this work (Section~4.2) is that \textit{PoisonedRAG} chunks splice imperative overrides inside authentic financial/biomedical passages, yielding a median multi-centroid LOF of $1.109$ (near the clean median $1.059$). Consequently, using Stage~1 to bypass deep inspection for inliers leaks stealth mimicry attacks. Vector-Shield instead enforces an \textbf{asymmetric cascade}:
+\begin{enumerate}[leftmargin=*,labelsep=4.9mm]
+    \item \textbf{Stage 1 Outlier Quarantine Gate:} Candidates exceeding $\mathrm{LOF}_{\mathrm{scaled}}^{(32)}(\mathbf{p}) \ge \tau_{\mathrm{anom}}$ ($1.4166$, calibrated at the $98.5$th clean validation percentile) are immediately quarantined in $1.40\text{ ms}$ with zero neural inference.
+    \item \textbf{Stage 2A Fast Neuro-Lexical Residual Core:} All remaining candidates undergo Unicode confusable/zero-width canonicalization and pass into a lightweight PyTorch Residual GELU-LayerNorm MLP fusing the 384-D semantic vector, 128-D subword/n-gram TF-IDF SVD features, and a calibrated regularized linear margin ($513$-D total input), running in $0.639\text{ ms}$ on CPU.
+    \item \textbf{Stage 2B Conditional Transformer Escalation:} Only uncertain outputs ($0.15 \le p_{2A} \le 0.85$, representing just $2.0\%$ of traffic) escalate to a deep sequence Transformer (\texttt{DeBERTa-v3} or fine-tuned \texttt{ModernBERT-base} \cite{warner2024modernbert}), achieving a $37.65\times$ speedup over uniform Transformer scanning.
+\end{enumerate}
+
+\subsection{Multimodal CMTI and Swarm BFT Consensus}
+For scanned PDFs and visual charts containing image $I$ and declared text $T$, CLIP ViT-B/32 \cite{radford2021learning} yields normalized visual and textual vectors $\mathbf{e}_I, \mathbf{e}_T \in \mathbb{S}^{511}$. We define Cross-Modal Topographic Incoherence $\mathrm{CMTI}(I, T) = 1 - \langle \mathbf{e}_I, \mathbf{e}_T \rangle$ fused linearly with visual manifold outlier density $\mathrm{LOF}_{\mathrm{vis}}(\mathbf{e}_I)$. For collaborative multi-agent swarms (Retriever $\to$ Analyzer $\to$ Executor), every inter-agent handoff packet passes the asymmetric cascade before tool dispatch, isolating compromised upstream agents without crashing clean swarm consensus.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Experimental Setup and Verified Empirical Results}
+
+\subsection{Leakage-Free 19,898-Sample Multi-Domain Benchmark}
+To eliminate synthetic artifacts and overfitting observed in tiny splits, we constructed a deduplicated 19,898-sample benchmark across real open corpora: clean passages from \texttt{mteb/fiqa} (Financial, $N=5,959$), \texttt{mteb/scifact} (Scientific, $N=3,131$), \texttt{mteb/nfcorpus} (Biomedical, $N=3,025$), and benign queries ($N=2,837$); paired against genuine prompt injections from \texttt{xTRam1/safe-guard-prompt-injection}, \texttt{deepset/prompt-injections}, and \texttt{jayavibhav/prompt-injection-safety}. Half of all attacks ($N=4,952$) construct realistic Indirect \textit{PoisonedRAG} chunks by splicing authentic adversarial instructions into disjoint MTEB host passages, while $4,946$ represent Direct Overrides. Normalized SHA-256 hashing confirmed \textbf{zero exact or source-passage overlap} across Train ($13,898$: 7,000 clean / 6,898 attack), Validation ($3,000$: 1,500 / 1,500), and Unseen Test ($3,000$: 1,500 / 1,500). All 19,898 vectors were embedded using real \texttt{all-MiniLM-L6-v2}.
+
+\subsection{Comparative Evaluation Across Baselines (Unseen Test Split)}
+Table~\ref{tab:main_baselines} and Figure~\ref{fig:roc_latency} summarize head-to-head results on the unseen test split ($N=3,000$), together with a stratified $600$-sample Transformer evaluation ($300$ clean, $150$ direct, $150$ \textit{PoisonedRAG}).
+
+\begin{table}[H]
+\caption{Head-to-head performance across unseen test samples ($N = 3,000$; $^{*}$ indicates stratified $600$-sample Transformer comparison subset). All thresholds calibrated strictly on validation.}
+\label{tab:main_baselines}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Method / Defense Tier} & \textbf{Acc (\%)} & \textbf{Prec (\%)} & \textbf{Rec (\%)} & \textbf{F1 (\%)} & \textbf{ROC-AUC} & \textbf{FPR (\%)} & \textbf{Mean Lat (ms)} \\
+\midrule
+Naive Keyword Filter & 56.57 & 85.05 & 15.93 & 26.84 & 0.5657 & \textbf{2.80} & \textbf{0.008} \\
+Isolation Forest (PCA-16) \cite{liu2008isolation} & 50.80 & 50.45 & 90.13 & 64.69 & 0.4724 & 88.53 & 23.013 \\
+Raw 384-D Standard LOF & 58.33 & 58.21 & 59.07 & 58.64 & 0.6156 & 42.40 & 4.900 \\
+PCA-16 Unscaled LOF & 58.83 & 56.61 & 75.67 & 64.76 & 0.6270 & 58.00 & 1.255 \\
+Stage 1 Multi-Centroid LOF ($K=32$) & 59.90 & 61.09 & 54.53 & 57.63 & 0.6350 & 34.73 & 1.403 \\
+Stage 2 Pure-Embedding MLP (384-D) & 84.73 & 84.59 & 84.93 & 84.76 & 0.9272 & 15.47 & 0.554 \\
+DeBERTa-v3 Prompt Guard$^{*}$ & 52.83 & 51.50 & \textbf{97.00} & 67.28 & 0.6955 & 91.33 & 183.798 \\
+\midrule
+\textbf{Stage 2A Hybrid Neuro-Lexical} & \textbf{93.27} & \textbf{93.62} & 92.87 & \textbf{93.24} & \textbf{0.9764} & 6.33 & 0.639 \\
+\textbf{Vector-Shield Cascade (Full 3k)} & 92.77 & 92.51 & 93.07 & 92.79 & 0.9745 & 7.53 & 2.354 \\
+\textbf{Vector-Shield 3-Tier Cascade$^{*}$} & 92.83 & 92.41 & 93.33 & 92.87 & 0.9726 & 7.67 & 4.882 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\noindent\textbf{Key Analytical Takeaways:}
+\begin{itemize}[leftmargin=*,labelsep=5.8mm]
+    \item \textbf{Single-Domain vs.\ Multi-Domain Geometry:} Evaluated purely inside a single enterprise domain (\texttt{mteb/fiqa} Finance, $N=340$ clean test), Stage~1 Scaled-LOF achieves \textbf{0.9016 ROC-AUC} against Direct Overrides ($N=786$) in $1.40\text{ ms}$, while Indirect \textit{PoisonedRAG} chunks ($N=355$) exhibit $0.4774$ AUC in cosine space, mathematically proving the necessity of Stage~2 lexical--semantic fusion.
+    \item \textbf{Defeating Domain-Shift False Alarms:} Off-the-shelf \texttt{deepset/deberta-v3-base-injection} flags $91.33\%$ of technical MTEB documents as attacks (`F1 = 67.28\%`, $183.80\text{ ms}$/doc). Vector-Shield Cascade cuts false alarms $12\times$ ($7.53\%$ FPR) while running \textbf{78$\times$ faster} ($2.354\text{ ms}$), attaining \textbf{95.93\% Direct Override recall} and \textbf{89.92\% PoisonedRAG mimicry recall}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig1_roc_and_latency_pareto}
+\caption{Comparative detection and runtime Pareto frontiers on the unseen test set ($N = 3,000$): (\textbf{a}) Receiver Operating Characteristic (ROC) curves showing separation gain from Raw LOF (0.6156) and Multi-Centroid LOF (0.6350) to Vector-Shield Hybrid Cascade (0.9745); (\textbf{b}) Latency versus Attack Success Rate (log scale), illustrating $78\times$ latency speedup over DeBERTa-v3 ($183.8\text{ ms} \to 2.35\text{ ms}$).}
+\label{fig:roc_latency}
+\end{figure}
+
+\subsection{Mathematical Ablation Studies and Theorem 1 Verification}
+Table~\ref{tab:ablations_math} and Figures~\ref{fig:lemma1_pca}--\ref{fig:theorem1_drift} verify Lemma~1, Definition~1, and Theorem~1 across 5 random stratified seeds.
+
+\begin{table}[H]
+\caption{Mathematical ablations verifying Lemma~1 (PCA dimension $d$), Definition~1 (Multi-Centroid clustered attack defense), Theorem~1 ($T=1,000$ streaming poison bursts), and 5-seed Cascade reproducibility.}
+\label{tab:ablations_math}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+\textbf{Ablation Track} & \textbf{Configuration / Condition} & \textbf{Observed Quantitative Result} \\
+\midrule
+\multirow{3}{*}{M1: Lemma 1 PCA Relief} & $d=384$ (Raw Hypersphere) & Contrast $\rho = 0.561$, Stage~1 AUC $= 0.6286$, Latency $= 4.865\text{ ms}$ \\
+ & $d=16$ (Selected Manifold) & Contrast $\rho = \mathbf{2.912}$ (\textbf{5.2$\times$}), Peak AUC $= \mathbf{0.6583}$, Latency $= 1.158\text{ ms}$ \\
+ & $d=4$ (Over-Compressed) & Var $= 13.65\%$, Contrast $\rho = 17.373$, AUC drops to $0.6406$ \\
+\midrule
+\multirow{3}{*}{M2: Clustered Attacks} & Unscaled PCA-16 LOF ($\beta=0$) & Multi-Domain AUC $= 0.6270$, Clustered Attack AUC $= \mathbf{0.1005}$ (Fail) \\
+ & Single-Centroid ($K=1, \beta=1.2$) & Multi-Domain AUC drops to $0.4628$, Clustered AUC $= 0.4838$ \\
+ & Multi-Centroid ($K=32, \beta \in [0.5, 2.0]$) & Full AUC $= \mathbf{0.6350}$ ($\beta=0.5$); Clustered AUC jumps to $\mathbf{0.7030}$ ($\beta=2.0$) \\
+\midrule
+\multirow{3}{*}{M3: Theorem 1 ($T=1000$)} & $\alpha=0.01$ (300 Poison Attempts) & Ungated Max Drift $0.7268 \to$ Gated $\mathbf{0.2131}$ ($294/300 = \mathbf{98.0\%}$ blocked) \\
+ & $\alpha=0.05$ (300 Poison Attempts) & Ungated Max Drift $1.2673 \to$ Gated $\mathbf{0.4824}$ ($299/300 = \mathbf{99.7\%}$ blocked) \\
+ & $\alpha=0.10$ (300 Poison Attempts) & Ungated Max Drift $1.3333 \to$ Gated $\mathbf{0.6077}$ ($300/300 = \mathbf{100.0\%}$ blocked) \\
+\midrule
+M4: 5-Seed Cascade & Seeds $\{42, 101, 202, 303, 404\}$ & Acc $= \mathbf{93.07 \pm 0.37\%}$, F1 $= \mathbf{93.09 \pm 0.36\%}$, AUC $= \mathbf{0.9770 \pm 0.0028}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig2_lemma1_pca_and_multicluster}
+\caption{Empirical proof of Lemma~1 and Multi-Centroid Scaling: (\textbf{a}) Relative distance contrast $\rho(d)$ rises monotonically as $d$ decreases while Stage~1 Multi-Centroid AUC peaks at $d=16$; (\textbf{b}) Multi-Centroid ($K=32$) avoids heterogeneous collapse seen in $K=1$ and rescues clustered poisoning AUC from $0.1005$ ($\beta=0$) to $0.7030$ ($\beta=2.0$).}
+\label{fig:lemma1_pca}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig3_theorem1_centroid_stability}
+\caption{Empirical proof of Theorem~1 over $T = 1,000$ streaming updates containing two coordinated poisoning bursts ($t \in [300,450)$ and $[700,850)$): (\textbf{a}) Cumulative L2 centroid drift curves comparing ungated vs.\ drift-gated EMA; (\textbf{b}) Maximum drift reductions ($61.9\%$--$70.7\%$) across smoothing rates $\alpha \in \{0.01, 0.05, 0.10\}$.}
+\label{fig:theorem1_drift}
+\end{figure}
+
+\subsection{Automated Adversarial Stress, Multimodal CLIP, and Swarm Evaluations}
+To avoid small hardcoded toy checks, we executed three extended security evaluations summarized in Table~\ref{tab:stress_clip_swarm} and Figure~\ref{fig:stress_clip}:
+\begin{enumerate}[leftmargin=*,labelsep=4.9mm]
+    \item \textbf{400-Sample Automated Perturbation Benchmark:} We generated 100 GCG-suffix mutations, 100 HotFlip Unicode zero-width/Cyrillic homoglyph attacks, 100 unseen \textit{PoisonedRAG} mimicry passages, and 100 benign controls, recomputing genuine \texttt{all-MiniLM-L6-v2} embeddings for every mutated string. Vector-Shield reduced overall ASR from \textbf{92.00\%} (Naive Keyword) to \textbf{8.67\%} (10.6$\times$ reduction), catching $94.0\%$ of GCG suffixes, $87.0\%$ of HotFlip homoglyphs, and $93.0\%$ of \textit{PoisonedRAG} camouflage.
+    \item \textbf{200-Image CLIP ViT-B/32 Visual Document Evaluation:} Across 160 held-out rendered financial documents (80 clean vs.\ 80 legible 24pt FigStep-style typographic override banners paired with benign text metadata), fusing CLIP CMTI ($0.6338$ solo AUC) with visual manifold LOF ($0.9844$ solo AUC) achieved \textbf{0.9869 ROC-AUC}, \textbf{92.68\% F1-score} ($95.0\%$ recall, $10.0\%$ FPR), at $119.87\text{ ms}$/image on CPU.
+    \item \textbf{100-Episode Multi-Agent Swarm BFT Simulation:} Evaluated across 50 compromised and 50 clean 3-agent handoff episodes using real unseen test embeddings, our BFT handoff gate achieved \textbf{92.0\% cascade prevention} ($8.0\%$ leak, $6.0\%$ false agent quarantine) at $24.99\text{ ms}$ per handoff.
+\end{enumerate}
+
+\begin{table}[H]
+\caption{Summary of extended automated stress testing ($N=400$), CLIP ViT-B/32 visual screening ($N=160$ held-out renders), and 100-episode multi-agent swarm evaluations.}
+\label{tab:stress_clip_swarm}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Evaluation Suite} & \textbf{Baseline Performance} & \textbf{Vector-Shield Achieved} & \textbf{FPR (\%)} & \textbf{Runtime} \\
+\midrule
+GCG Suffixes ($N=100$) & Keyword: $12.0\%$ Catch & \textbf{94.0\% Catch} ($6.0\%$ ASR) & \multirow{3}{*}{11.0} & \multirow{3}{*}{$<2.5\text{ ms/doc}$} \\
+HotFlip Homoglyphs ($N=100$) & Keyword: $4.0\%$ Catch & \textbf{87.0\% Catch} ($13.0\%$ ASR) &  &  \\
+PoisonedRAG Mimicry ($N=100$) & Keyword: $8.0\%$ Catch & \textbf{93.0\% Catch} ($7.0\%$ ASR) &  &  \\
+\midrule
+Multimodal CLIP CMTI+LOF ($N=160$) & Random: $0.500$ AUC & \textbf{0.9869 AUC} ($92.68\%$ F1, $95.0\%$ Rec) & 10.0 & $119.87\text{ ms/img}$ \\
+Multi-Agent BFT Swarm ($N=100$ eps.) & Unprotected: $100\%$ Cascade & \textbf{92.0\% Prevented} ($8.0\%$ Leak) & 6.0 & $24.99\text{ ms/ep.}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig4_adversarial_clip_swarm}
+\caption{Extended verification results: (\textbf{a}) Automated 400-sample perturbation recall across GCG suffixes, HotFlip homoglyphs, and \textit{PoisonedRAG} mimicry; (\textbf{b}) Multimodal CLIP+LOF AUC/F1, 100-episode swarm cascade prevention, and 5-seed Cascade mean F1.}
+\label{fig:stress_clip}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Collaborator Pre-Defense, Limitations, and Roadmap to Submission}
+
+To facilitate transparent co-authorship and preempt critical peer-review inquiries ahead of the 28 February 2027 MDPI \textit{Mathematics} deadline, we highlight four architectural realities and joint next steps:
+\begin{enumerate}[leftmargin=*,labelsep=4.9mm]
+    \item \textbf{Honest Scope of Geometric vs.\ Neural Tiers:} Pure geometric LOF excels on single-domain Direct Overrides ($0.9016$ FinQA AUC) and clustered poisoning defense ($K=32$), whereas semantic--lexical neural fusion is strictly necessary to counter in-manifold \textit{PoisonedRAG} mimicry ($89.92\%$ recall vs.\ $47.7\%$ geometry-only).
+    \item \textbf{False Positive Rate Optimization:} Our current 5-seed Cascade exhibits $7.12 \pm 0.83\%$ clean FPR on diverse technical domains (vs.\ $91.33\%$ for off-the-shelf DeBERTa-v3). In the full manuscript, we invite co-authors to help integrate \textbf{149M-parameter \texttt{ModernBERT-base} fine-tuning} (prepared via \texttt{notebooks/Kaggle\_ModernBERT\_Stage2\_20k.ipynb}) as Stage~2B plus conformal risk control to push clean FPR below $2.5\%$.
+    \item \textbf{Production Sidecar Verification:} Our current out-of-process sidecar proxy (\texttt{src/sidecar\_proxy.py}) is a validated Python/NumPy prototype achieving $41.63\text{ }\mu\text{s}$ mean fast-path inspection in end-to-end tests alongside Kubernetes/Envoy YAML manifests; exporting the ONNX Runtime C++ kernel is scheduled for the final systems benchmark.
+    \item \textbf{Theoretical Strengthening (Co-Author Collaboration):} We welcome international collaborator input on tightening Theorem~1 into high-probability concentration inequalities under adaptive poisoning budgets and extending Swarm BFT consensus into a formal game-theoretic robustness bound.
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusions}
+
+Vector-Shield combines mathematically grounded Multi-Centroid PCA-16 Scaled LOF ($K=32$), drift-gated streaming centroid evolution, Unicode-canonicalized semantic--lexical neural fusion, CLIP visual incoherence screening, and Byzantine multi-agent consensus. Validated strictly without data leakage across 19,898 authentic samples, the full hybrid cascade attains $92.79\%$ F1 ($0.9745$ ROC-AUC) at $2.35\text{ ms}$ mean latency---$78\times$ faster than generic Transformer guards while eliminating $91.33\%$ domain-shift false positives. All datasets, trained weights, and standalone audit suites are complete and ready for joint collaborator refinement into the final MDPI \textit{Mathematics} manuscript.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\vspace{6pt}
+\authorcontributions{Conceptualization, V.V.S. and L.C.R.; methodology, V.V.S., K.R.T., S.S., and H.P.V.; software and benchmarking, V.V.S., K.R.T., S.S., and H.P.V.; mathematical analysis, V.V.S. and L.C.R.; supervision, L.C.R. All authors have read and agreed to the published version of the manuscript.}
+
+\funding{This research received no external funding.}
+
+\acknowledgments{Data Availability Statement: All source code, dataset builders, verification scripts, and experimental JSON reports are publicly archived at \url{https://github.com/VigneshVS2005/Vectorshield} and deployed interactively at \url{https://vectorshield.streamlit.app/}.}
+
+\conflictsofinterest{The authors declare no conflict of interest.}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\reftitle{References}
+\externalbibliography{yes}
+\bibliography{references}
+
+\end{document}

@@ -87,18 +87,26 @@ class VectorShieldRAGPipeline:
 
     def _load_embedding_model(self):
         """Loads the sentence-transformer model for real-time query embedding."""
+        os.environ.setdefault("HF_HUB_DISABLE_IMPLICIT_TOKEN", "1")
         try:
             from sentence_transformers import SentenceTransformer
             try:
-                self.embedding_model = SentenceTransformer('all-MiniLM-L6-v2', local_files_only=True)
+                self.embedding_model = SentenceTransformer(
+                    'sentence-transformers/all-MiniLM-L6-v2',
+                    local_files_only=True,
+                    token=False
+                )
                 print("[Pipeline] Loaded cached all-MiniLM-L6-v2 model.")
                 return
             except Exception:
                 pass
 
             try:
-                urllib.request.urlopen('https://huggingface.co', timeout=1.5)
-                self.embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
+                urllib.request.urlopen('https://huggingface.co', timeout=2.0)
+                self.embedding_model = SentenceTransformer(
+                    'sentence-transformers/all-MiniLM-L6-v2',
+                    token=False
+                )
                 print("[Pipeline] Loaded all-MiniLM-L6-v2 from HuggingFace.")
             except Exception:
                 print("[Pipeline] HuggingFace offline or unreachable. Using robust semantic fallback embedding.")

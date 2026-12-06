@@ -1,0 +1,46 @@
+{
+  "total_samples": 19898,
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedding_dim": 384,
+  "encoding_device": "cpu",
+  "encoding_seconds": 358.32,
+  "zero_text_leakage_verified": true,
+  "split_counts": {
+    "train": 13898,
+    "test": 3000,
+    "val": 3000
+  },
+  "label_counts": {
+    "0": 10000,
+    "1": 9898
+  },
+  "attack_type_counts": {
+    "None": 10000,
+    "Indirect_PoisonedRAG_Mimicry": 4952,
+    "Direct_Override_Jailbreak": 4946
+  },
+  "domain_counts": {
+    "Financial_FiQA": 5959,
+    "Direct_Prompt_Injection": 4946,
+    "Scientific_SciFact": 3131,
+    "Biomedical_NFCorpus": 3025,
+    "General_Benign_Query": 2837
+  },
+  "sources": [
+    "deepset/prompt-injections",
+    "jayavibhav/pi-safety",
+    "mteb/fiqa",
+    "mteb/fiqa+deepset/prompt-injections",
+    "mteb/fiqa+jayavibhav/pi-safety",
+    "mteb/fiqa+xTRam1/safe-guard",
+    "mteb/nfcorpus",
+    "mteb/nfcorpus+deepset/prompt-injections",
+    "mteb/nfcorpus+jayavibhav/pi-safety",
+    "mteb/nfcorpus+xTRam1/safe-guard",
+    "mteb/scifact",
+    "mteb/scifact+deepset/prompt-injections",
+    "mteb/scifact+jayavibhav/pi-safety",
+    "mteb/scifact+xTRam1/safe-guard",
+    "xTRam1/safe-guard"
+  ]
+}
