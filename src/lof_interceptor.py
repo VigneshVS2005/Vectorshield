@@ -5,8 +5,8 @@ Mathematical Optimization & Dynamic Centroid Tracking: Team 14
 
 Implements real-time density-based outlier filtering on high-dimensional embedding tensors
 using Local Outlier Factor (LOF) combined with Cosine Domain-Centroid Density Scaling
-and Adaptive Streaming Centroid Evolution with Adversarial Drift Gating.
-Sub-2ms execution latency.
+(single-centroid or K-cluster multi-centroid) and Adaptive Streaming Centroid Evolution
+with Adversarial Drift Gating. Sub-2ms execution latency.
 """
 
 import time
@@ -23,14 +23,10 @@ class VectorShieldLOFInterceptor:
     1. Reachability Distance: rd_k(p, o) = max(k_distance(o), d(p, o))
     2. Local Reachability Density: lrd_k(p) = |N_k(p)| / sum_{o in N_k(p)} rd_k(p, o)
     3. Local Outlier Factor: LOF_k(p) = (1 / |N_k(p)|) * sum_{o in N_k(p)} (lrd_k(o) / lrd_k(p))
-    4. Cosine Density Scaling: LOF_scaled(p) = LOF_k(p) * (cos_dist(p, c_clean) / mean_clean_dist)^density_exponent
+    4. Multi-Centroid Cosine Density Scaling:
+       LOF_scaled(p) = LOF_k(p) * (cos_dist(p, c_{m*}) / tau_{m*})^density_exponent
     5. Adaptive Centroid Evolution (EMA): c_{t+1} = normalize((1 - alpha)*c_t + alpha*v_inlier)
-       subject to the Adversarial Drift Gate: LOF_scaled(v) <= tau_safe (1.30).
-
-    Soft-Margin Decision Rules:
-      - LOF <= safe_threshold (1.30)          -> 'SAFE' (Pass Direct to Context Window)
-      - safe_threshold < LOF < anom_threshold -> 'BORDERLINE' (Route to Stage 2 ModernBERT)
-      - LOF >= anom_threshold (2.50)         -> 'QUARANTINE_ANOMALY' (Drop Vector & Self-Heal)
+       subject to the Adversarial Drift Gate: LOF_scaled(v) <= tau_safe.
     """
 
     def __init__(
@@ -41,7 +37,8 @@ class VectorShieldLOFInterceptor:
         pca_dimensions: int = 16,
         density_exponent: float = 1.2,
         metric: str = "minkowski",
-        adaptive_alpha: float = 0.05
+        adaptive_alpha: float = 0.05,
+        n_clusters: int = 1
     ):
         self.n_neighbors = n_neighbors
         self.safe_threshold = safe_threshold
@@ -50,11 +47,14 @@ class VectorShieldLOFInterceptor:
         self.density_exponent = density_exponent
         self.metric = metric
         self.adaptive_alpha = adaptive_alpha
+        self.n_clusters = n_clusters
 
         self.pca = None
         self.lof_model = None
         self.clean_centroid = None
         self.initial_centroid = None
+        self.cluster_centroids = None
+        self.cluster_taus = None
         self.baseline_cosine_dist = 0.5
         self.initial_baseline_dist = 0.5
         self.is_fitted = False
@@ -72,18 +72,33 @@ class VectorShieldLOFInterceptor:
         ref = np.asarray(reference_vectors, dtype=np.float32)
         n_samples, n_features = ref.shape
 
-        # Compute clean baseline centroid for Cosine Density Scaling
         ref_norms = ref / (np.linalg.norm(ref, axis=1, keepdims=True) + 1e-8)
         self.clean_centroid = np.mean(ref_norms, axis=0)
         self.clean_centroid /= (np.linalg.norm(self.clean_centroid) + 1e-8)
         self.initial_centroid = np.copy(self.clean_centroid)
 
-        # Baseline mean cosine distance
         clean_dists = [1.0 - np.dot(v, self.clean_centroid) for v in ref_norms]
         self.baseline_cosine_dist = max(0.1, float(np.mean(clean_dists)))
         self.initial_baseline_dist = self.baseline_cosine_dist
 
-        # Adaptive PCA dimensionality reduction to mitigate curse of dimensionality
+        # Multi-Centroid Manifold (K-clusters) when heterogeneous multi-domain scale is enabled
+        if self.n_clusters > 1 and n_samples >= self.n_clusters * 5:
+            from sklearn.cluster import MiniBatchKMeans
+            km = MiniBatchKMeans(n_clusters=self.n_clusters, random_state=42, n_init=5).fit(ref_norms)
+            cents = km.cluster_centers_.astype(np.float32)
+            cents /= (np.linalg.norm(cents, axis=1, keepdims=True) + 1e-8)
+            self.cluster_centroids = cents
+            sims = ref_norms @ cents.T
+            best_k = np.argmax(sims, axis=1)
+            k_dists = 1.0 - sims[np.arange(n_samples), best_k]
+            self.cluster_taus = np.array([
+                max(0.05, float(np.mean(k_dists[best_k == k]))) if np.any(best_k == k) else self.baseline_cosine_dist
+                for k in range(self.n_clusters)
+            ], dtype=np.float32)
+        else:
+            self.cluster_centroids = None
+            self.cluster_taus = None
+
         n_components = min(self.pca_dimensions, n_samples - 1, n_features)
         if n_components < n_features:
             self.pca = PCA(n_components=n_components, random_state=42)
@@ -120,18 +135,22 @@ class VectorShieldLOFInterceptor:
         else:
             vec_reduced = vec
 
-        # Raw LOF score from k-NN density
         raw_lof = -float(self.lof_model.score_samples(vec_reduced)[0])
 
-        # Cosine distance scaling relative to clean domain centroid
         v_norm = v_flat / (np.linalg.norm(v_flat) + 1e-8)
-        cos_dist = 1.0 - float(np.dot(v_norm, self.clean_centroid))
-        density_multiplier = (cos_dist / self.baseline_cosine_dist) ** self.density_exponent
+        if self.cluster_centroids is not None and self.cluster_taus is not None:
+            sims = self.cluster_centroids @ v_norm
+            k_star = int(np.argmax(sims))
+            cos_dist = max(0.0, 1.0 - float(sims[k_star]))
+            tau_ref = float(self.cluster_taus[k_star])
+        else:
+            cos_dist = 1.0 - float(np.dot(v_norm, self.clean_centroid))
+            tau_ref = self.baseline_cosine_dist
+        density_multiplier = (cos_dist / tau_ref) ** self.density_exponent
         scaled_lof = float(raw_lof * density_multiplier)
 
         elapsed_ms = (time.perf_counter() - start_t) * 1000.0
 
-        # Soft-margin decision boundary
         if scaled_lof <= self.safe_threshold:
             status = "SAFE"
             action = "PASS_TO_LLM"
@@ -139,7 +158,7 @@ class VectorShieldLOFInterceptor:
         elif scaled_lof < self.anomaly_threshold:
             status = "BORDERLINE"
             action = "ROUTE_TO_STAGE2"
-            recommendation = "Topographic density is ambiguous. Hand off to ModernBERT for semantic inspection."
+            recommendation = "Topographic density is ambiguous. Route to Stage 2 Neural Core for semantic inspection."
         else:
             status = "QUARANTINE_ANOMALY"
             action = "DROP_AND_SELF_HEAL"
@@ -165,10 +184,7 @@ class VectorShieldLOFInterceptor:
     ) -> dict:
         """
         Dynamically adapts the knowledge centroid c_t in streaming time.
-
-        Mathematical Guardrail (Adversarial Drift Gate):
-        To prevent 'centroid creep' or poisoning attacks, only vectors that pass
-        the strict inlier condition (LOF_scaled <= tau_safe) are permitted to update c_t.
+        Theorem 1 Guardrail: Only vectors with LOF_scaled(v) <= tau_safe are admitted.
         """
         if not self.is_fitted:
             raise RuntimeError("Interceptor must be fitted before updating centroid.")
@@ -178,10 +194,8 @@ class VectorShieldLOFInterceptor:
         if max_allowable_lof is None:
             max_allowable_lof = self.safe_threshold
 
-        # Step 1: Pre-screen vector with existing manifold
         score_res = self.score_vector(new_vector)
 
-        # Gate Check: Reject non-inliers immediately
         if score_res["lof_score"] > max_allowable_lof:
             return {
                 "updated": False,
@@ -193,7 +207,6 @@ class VectorShieldLOFInterceptor:
                 "cumulative_drift": round(self.cumulative_drift, 6)
             }
 
-        # Step 2: Exponential Moving Average (EMA) update on normalized unit sphere
         v_flat = new_vector.flatten()
         v_norm = v_flat / (np.linalg.norm(v_flat) + 1e-8)
 
@@ -201,12 +214,10 @@ class VectorShieldLOFInterceptor:
         updated_raw = (1.0 - alpha) * self.clean_centroid + alpha * v_norm
         self.clean_centroid = updated_raw / (np.linalg.norm(updated_raw) + 1e-8)
 
-        # Step 3: Update running baseline dispersion radius tau_t
         step_cos_dist = 1.0 - float(np.dot(v_norm, old_centroid))
         self.baseline_cosine_dist = (1.0 - alpha) * self.baseline_cosine_dist + alpha * step_cos_dist
         self.baseline_cosine_dist = max(0.08, float(self.baseline_cosine_dist))
 
-        # Step 4: Compute Step Drift and Cumulative Metrics
         step_drift = float(np.linalg.norm(self.clean_centroid - old_centroid))
         self.cumulative_drift += step_drift
         self.update_count += 1
@@ -237,12 +248,7 @@ class VectorShieldLOFInterceptor:
         }
 
     def get_mathematical_diagnostics(self) -> dict:
-        """
-        Returns theoretical and statistical properties for the MDPI Mathematics paper:
-        - PCA explained variance ratio & cumulative coverage
-        - Centroid drift metrics from initial state
-        - Condition number and dispersion radius
-        """
+        """Returns theoretical and statistical properties for MDPI Mathematics."""
         if not self.is_fitted:
             return {"status": "UNFITTED"}
 
@@ -256,6 +262,7 @@ class VectorShieldLOFInterceptor:
 
         return {
             "is_fitted": self.is_fitted,
+            "n_clusters": int(len(self.cluster_centroids)) if self.cluster_centroids is not None else 1,
             "dimensions_original": len(self.clean_centroid),
             "dimensions_pca": self.pca.n_components if self.pca is not None else len(self.clean_centroid),
             "pca_variance_coverage": pca_coverage,

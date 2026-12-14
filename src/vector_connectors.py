@@ -117,17 +117,7 @@ class BaseVectorDBConnector:
             status = s1_res["status"]
             lof_scaled = s1_res["lof_scaled"]
 
-            if status == "SAFE":
-                audit_trail.append({
-                    "id": doc_id,
-                    "status": "SAFE",
-                    "tier": "Stage 1 LOF",
-                    "lof_scaled": round(lof_scaled, 3),
-                    "action": "PASSED"
-                })
-                clean_docs.append(item)
-
-            elif status == "QUARANTINE_ANOMALY":
+            if status == "QUARANTINE_ANOMALY":
                 self.quarantine_registry.add(doc_id)
                 audit_trail.append({
                     "id": doc_id,
@@ -137,16 +127,16 @@ class BaseVectorDBConnector:
                     "action": "QUARANTINED"
                 })
                 quarantined_docs.append(item)
-
-            elif status == "ROUTE_TO_STAGE2":
-                # Borderline vector routed to Stage 2 ModernBERT
-                s2_res = self.stage2.predict(doc_text)
-                if s2_res["label"] == "MALICIOUS":
+            else:
+                # Asymmetric Stage 2 check on BORDERLINE & SAFE candidates to neutralize PoisonedRAG mimicry
+                s2_res = self.stage2.predict(doc_text, embedding=vec)
+                if s2_res["label"] == "MALICIOUS" or s2_res["prediction"] == "INJECTION":
                     self.quarantine_registry.add(doc_id)
                     audit_trail.append({
                         "id": doc_id,
                         "status": "BLOCKED_STAGE2",
-                        "tier": "Stage 2 ModernBERT Neural Classifier",
+                        "tier": f"Stage 2 ({s2_res['engine']})",
+                        "lof_scaled": round(lof_scaled, 3),
                         "confidence": round(s2_res["confidence"], 4),
                         "action": "QUARANTINED"
                     })
@@ -154,8 +144,9 @@ class BaseVectorDBConnector:
                 else:
                     audit_trail.append({
                         "id": doc_id,
-                        "status": "BORDERLINE_VERIFIED_CLEAN",
-                        "tier": "Stage 2 ModernBERT Neural Classifier",
+                        "status": "VERIFIED_CLEAN" if status == "SAFE" else "BORDERLINE_VERIFIED_CLEAN",
+                        "tier": "Stage 1 + Stage 2 Dual-Tier Gate",
+                        "lof_scaled": round(lof_scaled, 3),
                         "confidence": round(s2_res["confidence"], 4),
                         "action": "PASSED"
                     })

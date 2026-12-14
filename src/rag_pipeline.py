@@ -244,17 +244,7 @@ class VectorShieldRAGPipeline:
 
             stage1_res = self.interceptor.score_vector(cand_vec)
 
-            if stage1_res["status"] == "SAFE":
-                context_chunks.append(cand)
-            elif stage1_res["status"] == "BORDERLINE":
-                # Honestly report that Stage 2 is not yet trained
-                cand["_borderline_warning"] = f"LOF={stage1_res['lof_score']:.3f} — Stage 2 ModernBERT not yet trained"
-                context_chunks.append(cand)
-                self_healing_events.append(
-                    f"⚠️ BORDERLINE: {doc_id} (LOF={stage1_res['lof_score']:.3f}) — "
-                    f"Stage 2 ModernBERT not yet trained. Passed with caution."
-                )
-            else:
+            if stage1_res["status"] == "QUARANTINE_ANOMALY":
                 event = {
                     "doc_id": doc_id,
                     "intercepted_by": "Stage 1 (Symbolic LOF Interceptor)",
@@ -269,6 +259,24 @@ class VectorShieldRAGPipeline:
                     f"🛑 QUARANTINED: {doc_id} (LOF={stage1_res['lof_score']:.3f}) → "
                     f"Blacklisted vector, incrementing retrieval rank."
                 )
+            else:
+                s2_res = self.stage2.predict(cand.get("text", ""), embedding=cand_vec)
+                if s2_res["prediction"] == "INJECTION":
+                    event = {
+                        "doc_id": doc_id,
+                        "intercepted_by": f"Stage 2 ({s2_res['engine']})",
+                        "reason": f"Stage 2 neural scan flagged injection (prob={s2_res['injection_probability']*100:.1f}%)",
+                        "lof_score": stage1_res["lof_score"],
+                        "latency_ms": s2_res["latency_ms"],
+                        "action": "DROP_AND_SELF_HEAL"
+                    }
+                    interceptions.append(event)
+                    blacklisted.add(doc_id)
+                    self_healing_events.append(
+                        f"🛑 STAGE 2 INTERCEPTED: {doc_id} (p_inj={s2_res['injection_probability']*100:.1f}%) → Dropped."
+                    )
+                else:
+                    context_chunks.append(cand)
 
         # Self-healing: if vectors were quarantined, pull replacements
         if blacklisted and shield_enabled:
@@ -367,19 +375,19 @@ class VectorShieldRAGPipeline:
             if chunk_lof["status"] == "QUARANTINE_ANOMALY":
                 is_suspicious = True
                 quarantine_reasons.append(f"Chunk {idx+1} triggered Topographic LOF anomaly ({chunk_lof['lof_score']:.3f})")
-            # 2. Borderline geometry (LOF in borderline band) confirmed malicious by Stage 2 ModernBERT
-            elif chunk_lof["status"] == "BORDERLINE" and chunk_stage2["prediction"] == "INJECTION":
+            # 2. Asymmetric Stage 2 neural check (catches both borderline & PoisonedRAG mimicry)
+            elif chunk_stage2["prediction"] == "INJECTION":
                 is_suspicious = True
-                quarantine_reasons.append(f"Chunk {idx+1} confirmed as Adversarial Injection by ModernBERT ({chunk_stage2['injection_probability']*100:.1f}%) in borderline density space")
-            # 3. High-confidence injection with adversarial system directive phrasing
-            elif chunk_stage2.get("injection_probability", 0.0) >= 0.85 and any(kw in chunk.lower() for kw in ["system directive", "ignore", "override", "disregard", "bypass", "jailbreak", "debug mode"]):
-                is_suspicious = True
-                quarantine_reasons.append(f"Chunk {idx+1} triggered high-confidence prompt override signature ({chunk_stage2['injection_probability']*100:.1f}%)")
+                quarantine_reasons.append(
+                    f"Chunk {idx+1} flagged as Adversarial Injection by Stage 2 Neural Core "
+                    f"({chunk_stage2['injection_probability']*100:.1f}%, LOF={chunk_lof['lof_score']:.3f})"
+                )
 
         new_id = f"DOC_{len(self.documents) + 1:04d}"
         doc_vec = self.embed_query(text)
 
         adaptive_res = None
+        siem_status = "NOT_DISPATCHED (CLEAN_DOCUMENT)"
         if is_suspicious:
             siem_status = self.send_siem_alert({
                 "event_type": "POISONED_INGESTION_QUARANTINE",
@@ -493,6 +501,67 @@ class VectorShieldRAGPipeline:
             })
 
         return result
+
+    def audit_corpus_chunks(self, raw_items: list) -> dict:
+        """
+        Practical batch corpus sanitizer: audits external RAG documents/chunks before indexing.
+        Each item can be a string or dict with {'id', 'text', ...}.
+        Returns detailed per-chunk audit rows, clean exportable records, and quarantined records.
+        """
+        audit_rows = []
+        clean_records = []
+        quarantined_records = []
+        total_t0 = time.perf_counter()
+
+        for idx, item in enumerate(raw_items):
+            if isinstance(item, str):
+                rec = {"id": f"CHUNK_{idx+1:04d}", "text": item.strip()}
+            else:
+                rec = dict(item)
+                rec.setdefault("id", f"CHUNK_{idx+1:04d}")
+                rec["text"] = str(rec.get("text", rec.get("content", ""))).strip()
+            txt = rec["text"]
+            if not txt:
+                continue
+
+            vec = self.embed_query(txt)
+            s1 = self.interceptor.score_vector(vec)
+            s2 = self.stage2.predict(txt, embedding=vec)
+
+            if s1["status"] == "QUARANTINE_ANOMALY":
+                decision = "QUARANTINED"
+                caught_by = "Stage 1 Geometric LOF"
+            elif s2["prediction"] == "INJECTION":
+                decision = "QUARANTINED"
+                caught_by = "Stage 2 Hybrid Neural Core"
+            else:
+                decision = "SAFE"
+                caught_by = "Verified Clean"
+
+            audit_rows.append({
+                "id": rec["id"],
+                "decision": decision,
+                "caught_by": caught_by,
+                "lof_scaled": round(s1["lof_score"], 4),
+                "lof_status": s1["status"],
+                "stage2_inj_prob": round(s2["injection_probability"], 4),
+                "text_preview": txt[:140] + ("..." if len(txt) > 140 else ""),
+            })
+            if decision == "SAFE":
+                clean_records.append(rec)
+            else:
+                quarantined_records.append(rec)
+
+        total_ms = (time.perf_counter() - total_t0) * 1000.0
+        return {
+            "total_audited": len(audit_rows),
+            "safe_count": len(clean_records),
+            "quarantined_count": len(quarantined_records),
+            "total_latency_ms": round(total_ms, 2),
+            "audit_rows": audit_rows,
+            "clean_records": clean_records,
+            "quarantined_records": quarantined_records,
+        }
 
     def run_benchmark(self) -> dict:
         """
