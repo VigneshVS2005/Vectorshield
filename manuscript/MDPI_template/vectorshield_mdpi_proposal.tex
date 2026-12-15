@@ -29,9 +29,9 @@
 \AuthorNames{Vignesh V S, Karthick Ruban T, Sanjay Senthil, Hari Prakash V and Lekshmi C. R.}
 
 \address{%
-$^{1}$ \quad Department of Artificial Intelligence, School of Artificial Intelligence and Data Science, Amrita Vishwa Vidyapeetham, Coimbatore 641112, Tamil Nadu, India; vsvignesh63852@gmail.com (V.V.S.)}
+$^{1}$ \quad Department of Artificial Intelligence, School of Artificial Intelligence and Data Science, Amrita Vishwa Vidyapeetham, Coimbatore 641112, Tamil Nadu, India; vsvignesh6385@gmail.com (V.V.S.)}
 
-\corres{Correspondence: Department of Artificial Intelligence, Amrita Vishwa Vidyapeetham, Coimbatore 641112, India (L.C.R.); Lead Student Author: vsvignesh63852@gmail.com (V.V.S.)}
+\corres{Correspondence: Department of Artificial Intelligence, Amrita Vishwa Vidyapeetham, Coimbatore 641112, India (L.C.R.); Lead Student Author: vsvignesh6385@gmail.com (V.V.S.)}
 
 % Abstract: Single paragraph <= 200 words, zero citations
 \abstract{Autonomous Agentic Retrieval-Augmented Generation (RAG) workflows face acute exposure to Indirect Prompt Injections (IPI), persistent corpus poisoning, and typographic visual overrides. Post-retrieval language-model guardrails impose prohibitive latency overhead and suffer severe domain-shift false alarms on technical corpora. We propose Vector-Shield, a neuro-symbolic defense framework formulated directly in normalized metric embedding spaces. First, we analyze high-dimensional distance concentration in 384-dimensional Sentence-BERT spaces and show empirically that 16-dimensional Principal Component Analysis (PCA) increases relative distance contrast 5.2-fold while peaking unsupervised anomaly separability. Second, we prove why naive single-centroid cosine scaling collapses on heterogeneous multi-domain corpora (0.4628 ROC-AUC) and introduce a Multi-Centroid Scaled Local Outlier Factor ($K = 32$) that handles clustered poisoning replicas. Third, we prove an asymptotic drift bound for a streaming Exponential Moving Average (EMA) centroid gated by an inlier density criterion, blocking up to 100.0\% of adversarial centroid-creep attempts across 1,000 streaming updates. Across a leakage-free 19,898-sample multi-domain benchmark, our hybrid semantic--lexical cascade achieves 92.79\% F1-score and 0.9745 ROC-AUC at 2.35 ms mean latency---a 78-fold speedup over an off-the-shelf DeBERTa-v3 prompt-injection Transformer while cutting false positives from 91.33\% to 7.53\%.}
@@ -54,6 +54,15 @@ This document serves as our formal \textbf{Proposal and Complete Empirical Resul
     \item \textbf{Asymmetric Neuro-Lexical Cascade:} Identifying empirically why \textit{PoisonedRAG} mimicry vectors defeat pure unsupervised inlier whitelisting, and resolving this gap via a 513-dimensional semantic--lexical neural core (92.79\% F1, 0.9745 ROC-AUC, 2.35~ms mean latency) paired with conditional Transformer escalation.
     \item \textbf{Multimodal CMTI and Swarm BFT Consensus:} Extending manifold incoherence to CLIP ViT-B/32 vision--language documents \cite{radford2021learning} (0.9869 ROC-AUC across 200 rendered FigStep-style samples) and Byzantine Fault-Tolerant inter-agent message quarantine (92.0\% cascade prevention across 100 multi-agent episodes).
 \end{enumerate}
+
+Figure~\ref{fig:arch_pipeline} illustrates the complete end-to-end Vector-Shield architecture integrating Stage~1 Multi-Centroid geometric screening, Stage~2A hybrid neuro-lexical inference, conditional Stage~2B Transformer escalation, Theorem~1 streaming centroid maintenance, and stateful LangGraph recovery.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig0_system_architecture}
+\caption{End-to-end Vector-Shield dual-tier neuro-symbolic defense pipeline linking PCA-16 Multi-Centroid LOF ($K=32$) gating, Unicode-canonicalized Stage~2A neuro-lexical classification, conditional Stage~2B escalation, Theorem~1 drift-gated EMA centroid updates, and LangGraph self-healing retrieval.}
+\label{fig:arch_pipeline}
+\end{figure}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Threat Model and Metric Space Preliminaries}
@@ -150,6 +159,34 @@ A crucial empirical finding of this work (Section~4.2) is that \textit{PoisonedR
     \item \textbf{Stage 2B Conditional Transformer Escalation:} Only uncertain outputs ($0.15 \le p_{2A} \le 0.85$, representing just $2.0\%$ of traffic) escalate to a deep sequence Transformer (\texttt{DeBERTa-v3} or fine-tuned \texttt{ModernBERT-base} \cite{warner2024modernbert}), achieving a $37.65\times$ speedup over uniform Transformer scanning.
 \end{enumerate}
 
+Algorithm~\ref{alg:vectorshield} formalizes the exact in-flight interception and drift-gated centroid maintenance procedure executed per retrieved or ingested chunk.
+
+\begin{algorithm}[H]
+\caption{Vector-Shield Asymmetric Interception \& Drift-Gated Centroid Update}
+\label{alg:vectorshield}
+\begin{algorithmic}[1]
+\Require Candidate text $x$, unit embedding $\mathbf{p} \in \mathbb{S}^{383}$, PCA matrix $W_{16}$, centroids $\{\mathbf{c}_m, \tau_m\}_{m=1}^K$, threshold $\tau_{\mathrm{anom}}$, Stage~2A model $f_{2A}$, Stage~2B Transformer $f_{2B}$
+\Ensure Decision $\in \{\textsc{Safe}, \textsc{Quarantine}\}$ and updated centroid $\mathbf{c}_{m^*}$
+\State Compute nearest cluster $m^* \gets \arg\max_{m} \langle \mathbf{p}, \mathbf{c}_m \rangle$ and $d_{\cos}(\mathbf{p}, \mathbf{c}_{m^*}) = 1 - \langle \mathbf{p}, \mathbf{c}_{m^*} \rangle$
+\State Compute scaled density score $s_1 \gets \mathrm{LOF}_k(W_{16}\mathbf{p}) \cdot (d_{\cos}(\mathbf{p}, \mathbf{c}_{m^*}) / \tau_{m^*})^{\beta}$
+\If{$s_1 \ge \tau_{\mathrm{anom}}$}
+    \State \Return $\textsc{Quarantine}$ \Comment{Stage~1 fast outlier rejection (0 neural cost)}
+\EndIf
+\State Canonicalize Unicode confusables $\tilde{x} \gets \mathrm{Canon}(x)$; compute hybrid probability $p_{2A} \gets f_{2A}(\mathbf{p}, \tilde{x})$
+\If{$0.15 \le p_{2A} \le 0.85$}
+    \State $p_{\mathrm{inj}} \gets 0.65\,p_{2A} + 0.35\,f_{2B}(\tilde{x})$ \Comment{Stage~2B conditional Transformer escalation ($\approx 2\%$ traffic)}
+\Else
+    \State $p_{\mathrm{inj}} \gets p_{2A}$
+\EndIf
+\If{$p_{\mathrm{inj}} \ge 0.51$}
+    \State \Return $\textsc{Quarantine}$ \Comment{Block injection \& trigger LangGraph recovery}
+\ElsIf{$s_1 \le \tau_{\mathrm{safe}}$}
+    \State $\tilde{\mathbf{c}} \gets (1 - \alpha)\mathbf{c}_{m^*} + \alpha \mathbf{p}$; \quad $\mathbf{c}_{m^*} \gets \tilde{\mathbf{c}} / \|\tilde{\mathbf{c}}\|_2$ \Comment{Theorem~1 Drift-Gated EMA update}
+\EndIf
+\State \Return $\textsc{Safe}$
+\end{algorithmic}
+\end{algorithm}
+
 \subsection{Multimodal CMTI and Swarm BFT Consensus}
 For scanned PDFs and visual charts containing image $I$ and declared text $T$, CLIP ViT-B/32 \cite{radford2021learning} yields normalized visual and textual vectors $\mathbf{e}_I, \mathbf{e}_T \in \mathbb{S}^{511}$. We define Cross-Modal Topographic Incoherence $\mathrm{CMTI}(I, T) = 1 - \langle \mathbf{e}_I, \mathbf{e}_T \rangle$ fused linearly with visual manifold outlier density $\mathrm{LOF}_{\mathrm{vis}}(\mathbf{e}_I)$. For collaborative multi-agent swarms (Retriever $\to$ Analyzer $\to$ Executor), every inter-agent handoff packet passes the asymmetric cascade before tool dispatch, isolating compromised upstream agents without crashing clean swarm consensus.
 
@@ -198,6 +235,13 @@ DeBERTa-v3 Prompt Guard$^{*}$ & 52.83 & 51.50 & \textbf{97.00} & 67.28 & 0.6955 
 \includegraphics[width=0.98\textwidth]{figures/fig1_roc_and_latency_pareto}
 \caption{Comparative detection and runtime Pareto frontiers on the unseen test set ($N = 3,000$): (\textbf{a}) Receiver Operating Characteristic (ROC) curves showing separation gain from Raw LOF (0.6156) and Multi-Centroid LOF (0.6350) to Vector-Shield Hybrid Cascade (0.9745); (\textbf{b}) Latency versus Attack Success Rate (log scale), illustrating $78\times$ latency speedup over DeBERTa-v3 ($183.8\text{ ms} \to 2.35\text{ ms}$).}
 \label{fig:roc_latency}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig5_confusion_and_distributions}
+\caption{Error and score separation analysis on unseen test documents: (\textbf{a}) Normalized confusion matrix for off-the-shelf DeBERTa-v3 ($91.3\%$ domain-shift FPR); (\textbf{b}) Normalized confusion matrix for Vector-Shield Hybrid Cascade across all $3,000$ test samples ($7.5\%$ FPR, $93.1\%$ attack recall); (\textbf{c}) Empirical Stage~2A probability density showing bimodal separation across Clean corpora, Direct Overrides, and Indirect \textit{PoisonedRAG} mimicry.}
+\label{fig:confusion_dist}
 \end{figure}
 
 \subsection{Mathematical Ablation Studies and Theorem 1 Verification}
