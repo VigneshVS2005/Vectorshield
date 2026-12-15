@@ -58,14 +58,14 @@ This document serves as our formal \textbf{Proposal and Complete Empirical Resul
     \item \textbf{Multi-Centroid Topographic Formulation:} Formalizing PCA manifold concentration relief (Lemma~1) and extending Local Outlier Factor (LOF) \cite{breunig2000lof} via $K$-cluster cosine scaling (Definition~1) to defend against both heterogeneous domain collapse and dense clustered injection replicas.
     \item \textbf{Asymptotic Streaming Centroid Stability:} Proving a bounded L2 perturbation guarantee (Theorem~1) for online Exponential Moving Average (EMA) knowledge updates under an adversarial drift containment gate.
     \item \textbf{Asymmetric Neuro-Lexical Cascade:} Identifying empirically why \textit{PoisonedRAG} mimicry vectors defeat pure unsupervised inlier whitelisting, and resolving this gap via a 513-dimensional semantic--lexical neural core (92.79\% F1, 0.9745 ROC-AUC, 2.35~ms mean latency) paired with conditional Transformer escalation.
-    \item \textbf{Multimodal CMTI and Swarm BFT Consensus:} Extending manifold incoherence to CLIP ViT-B/32 vision--language documents \cite{radford2021learning} (0.9869 ROC-AUC across 200 rendered FigStep-style samples) and Byzantine Fault-Tolerant inter-agent message quarantine (92.0\% cascade prevention across 100 multi-agent episodes).
+    \item \textbf{Multimodal CMTI and Swarm BFT Consensus:} Extending manifold incoherence to CLIP ViT-B/32 vision--language documents \cite{radford2021learning} (0.9869 ROC-AUC across 160 held-out FigStep-style renders from a 200-image corpus) and Byzantine Fault-Tolerant inter-agent message quarantine (92.0\% cascade prevention across 100 multi-agent episodes).
 \end{enumerate}
 
-Figure~\ref{fig:arch_pipeline} illustrates the complete end-to-end Vector-Shield architecture integrating Stage~1 Multi-Centroid geometric screening, Stage~2A hybrid neuro-lexical inference, conditional Stage~2B Transformer escalation, Theorem~1 streaming centroid maintenance, and stateful LangGraph recovery.
+Figure~\ref{fig:arch_pipeline} illustrates the complete end-to-end Vector-Shield architecture integrating Stage~1 Multi-Centroid geometric screening, Stage~2A hybrid neuro-lexical inference, conditional Stage~2B Transformer escalation, Theorem~1 streaming centroid maintenance, CLIP visual screening, swarm consensus, and stateful LangGraph recovery.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.98\textwidth]{figures/fig0_system_architecture}
+\includegraphics[width=1.02\textwidth]{figures/fig0_system_architecture}
 \caption{End-to-end Vector-Shield dual-tier neuro-symbolic defense pipeline linking PCA-16 Multi-Centroid LOF ($K=32$) gating, Unicode-canonicalized Stage~2A neuro-lexical classification, conditional Stage~2B escalation, Theorem~1 drift-gated EMA centroid updates, and LangGraph self-healing retrieval.}
 \label{fig:arch_pipeline}
 \end{figure}
@@ -108,7 +108,7 @@ For an anchor set $\mathcal{A} \subset \mathcal{D}_{\mathrm{clean}}$ mapped into
 Let $\Sigma_{\mathrm{clean}} = \frac{1}{N}\sum_{i=1}^N (\mathbf{d}_i - \bar{\mathbf{d}})(\mathbf{d}_i - \bar{\mathbf{d}})^\top$ denote the covariance matrix of clean training embeddings in $\mathbb{R}^{384}$, and let $W_d \in \mathbb{R}^{d \times 384}$ collect its top $d \ll 384$ orthonormal eigenvectors. Projecting $\mathbf{z}_i = W_d \mathbf{d}_i$ discards isotropic high-frequency embedding noise along trailing eigenvalues $\{\lambda_r\}_{r>d}$, strictly increasing finite-sample relative distance contrast $\rho(d) > \rho(384)$ while cutting $k$-NN search complexity from $\mathcal{O}(384 N)$ to $\mathcal{O}(d N)$.
 \end{Lemma}
 
-As corroborated in Section~4.3 (Table~3), reducing $D=384 \to d=16$ amplifies $\rho(d)$ by \textbf{5.2-fold} ($0.5608 \to 2.9119$), decreases Stage~1 query latency \textbf{4.2-fold} ($4.865\text{ ms} \to 1.158\text{ ms}$), and maximizes unsupervised Stage~1 ROC-AUC precisely at $d=16$.
+As corroborated in Section~4.3 (Table~2), reducing $D=384 \to d=16$ amplifies $\rho(d)$ by \textbf{5.2-fold} ($0.5608 \to 2.9119$), decreases Stage~1 query latency \textbf{4.2-fold} ($4.865\text{ ms} \to 1.158\text{ ms}$), and maximizes unsupervised Stage~1 ROC-AUC precisely at $d=16$.
 
 \subsection{Multi-Centroid Topographic Scaled LOF}
 Standard Local Outlier Factor \cite{breunig2000lof} measures the ratio of local reachability densities $\mathrm{lrd}_k$ over $k$-nearest neighbors in $\mathbb{R}^{16}$:
@@ -170,27 +170,25 @@ Algorithm~\ref{alg:vectorshield} formalizes the exact in-flight interception and
 \begin{algorithm}[H]
 \caption{Vector-Shield Asymmetric Interception \& Drift-Gated Centroid Update}
 \label{alg:vectorshield}
-\begin{algorithmic}[1]
-\Require Candidate text $x$, unit embedding $\mathbf{p} \in \mathbb{S}^{383}$, PCA matrix $W_{16}$, centroids $\{\mathbf{c}_m, \tau_m\}_{m=1}^K$, threshold $\tau_{\mathrm{anom}}$, Stage~2A model $f_{2A}$, Stage~2B Transformer $f_{2B}$
-\Ensure Decision $\in \{\textsc{Safe}, \textsc{Quarantine}\}$ and updated centroid $\mathbf{c}_{m^*}$
-\State Compute nearest cluster $m^* \gets \arg\max_{m} \langle \mathbf{p}, \mathbf{c}_m \rangle$ and $d_{\cos}(\mathbf{p}, \mathbf{c}_{m^*}) = 1 - \langle \mathbf{p}, \mathbf{c}_{m^*} \rangle$
-\State Compute scaled density score $s_1 \gets \mathrm{LOF}_k(W_{16}\mathbf{p}) \cdot (d_{\cos}(\mathbf{p}, \mathbf{c}_{m^*}) / \tau_{m^*})^{\beta}$
-\If{$s_1 \ge \tau_{\mathrm{anom}}$}
-    \State \Return $\textsc{Quarantine}$ \Comment{Stage~1 fast outlier rejection (0 neural cost)}
-\EndIf
-\State Canonicalize Unicode confusables $\tilde{x} \gets \mathrm{Canon}(x)$; compute hybrid probability $p_{2A} \gets f_{2A}(\mathbf{p}, \tilde{x})$
-\If{$0.15 \le p_{2A} \le 0.85$}
-    \State $p_{\mathrm{inj}} \gets 0.65\,p_{2A} + 0.35\,f_{2B}(\tilde{x})$ \Comment{Stage~2B conditional Transformer escalation ($\approx 2\%$ traffic)}
-\Else
-    \State $p_{\mathrm{inj}} \gets p_{2A}$
-\EndIf
-\If{$p_{\mathrm{inj}} \ge 0.51$}
-    \State \Return $\textsc{Quarantine}$ \Comment{Block injection \& trigger LangGraph recovery}
-\ElsIf{$s_1 \le \tau_{\mathrm{safe}}$}
-    \State $\tilde{\mathbf{c}} \gets (1 - \alpha)\mathbf{c}_{m^*} + \alpha \mathbf{p}$; \quad $\mathbf{c}_{m^*} \gets \tilde{\mathbf{c}} / \|\tilde{\mathbf{c}}\|_2$ \Comment{Theorem~1 Drift-Gated EMA update}
-\EndIf
-\State \Return $\textsc{Safe}$
-\end{algorithmic}
+\begin{nolinenumbers}
+\begin{minipage}{0.98\textwidth}
+\linespread{1.35}\selectfont
+\small
+\textbf{Require:} Candidate text $x$, unit embedding $\mathbf{p} \in \mathbb{S}^{383}$, PCA matrix $W_{16}$, centroids $\{\mathbf{c}_m, \tau_m\}_{m=1}^K$, gate $\tau_{\mathrm{anom}}$, Stage~2A model $f_{2A}$, Stage~2B Transformer $f_{2B}$. \\
+\textbf{Ensure:} Decision $\in \{\textsc{Safe}, \textsc{Quarantine}\}$ and updated cluster centroid $\mathbf{c}_{m^*}$.
+\begin{enumerate}[label=\textbf{\arabic*:}, leftmargin=1.9em, itemsep=2.5pt, topsep=4pt, parsep=0pt]
+    \item Nearest cluster $m^* \gets \arg\max_{m} \langle \mathbf{p}, \mathbf{c}_m \rangle$;\quad $d_{\cos}(\mathbf{p}, \mathbf{c}_{m^*}) = 1 - \langle \mathbf{p}, \mathbf{c}_{m^*} \rangle$.
+    \item Compute scaled density score $s_1 \gets \mathrm{LOF}_k(W_{16}\mathbf{p}) \cdot (d_{\cos}(\mathbf{p}, \mathbf{c}_{m^*}) / \tau_{m^*})^{\beta}$.
+    \item \textbf{if} $s_1 \ge \tau_{\mathrm{anom}}$ \textbf{then return} $\textsc{Quarantine}$ \hfill \textit{// Stage 1 fast outlier rejection ($0$ neural cost)}
+    \item Canonicalize Unicode confusables $\tilde{x} \gets \mathrm{Canon}(x)$;\quad $p_{2A} \gets f_{2A}(\mathbf{p}, \tilde{x})$.
+    \item \textbf{if} $0.15 \le p_{2A} \le 0.85$ \textbf{then} $p_{\mathrm{inj}} \gets 0.65\,p_{2A} + 0.35\,f_{2B}(\tilde{x})$ \hfill \textit{// Stage 2B conditional Transformer ($\approx 2\%$)}
+    \item \textbf{else} $p_{\mathrm{inj}} \gets p_{2A}$.
+    \item \textbf{if} $p_{\mathrm{inj}} \ge 0.51$ \textbf{then return} $\textsc{Quarantine}$ \hfill \textit{// Block injection \& trigger LangGraph recovery}
+    \item \textbf{else if} $s_1 \le \tau_{\mathrm{safe}}$ \textbf{then} $\tilde{\mathbf{c}} \gets (1 - \alpha)\mathbf{c}_{m^*} + \alpha \mathbf{p}$;\quad $\mathbf{c}_{m^*} \gets \tilde{\mathbf{c}} / \|\tilde{\mathbf{c}}\|_2$ \hfill \textit{// Theorem 1 EMA}
+    \item \textbf{return} $\textsc{Safe}$.
+\end{enumerate}
+\end{minipage}
+\end{nolinenumbers}
 \end{algorithm}
 
 \subsection{Multimodal CMTI and Swarm BFT Consensus}
@@ -233,7 +231,7 @@ DeBERTa-v3 Prompt Guard$^{*}$ & 52.83 & 51.50 & \textbf{97.00} & 67.28 & 0.6955 
 \noindent\textbf{Key Analytical Takeaways:}
 \begin{itemize}[leftmargin=*,labelsep=5.8mm]
     \item \textbf{Single-Domain vs.\ Multi-Domain Geometry:} Evaluated purely inside a single enterprise domain (\texttt{mteb/fiqa} Finance, $N=340$ clean test), Stage~1 Scaled-LOF achieves \textbf{0.9016 ROC-AUC} against Direct Overrides ($N=786$) in $1.40\text{ ms}$, while Indirect \textit{PoisonedRAG} chunks ($N=355$) exhibit $0.4774$ AUC in cosine space, mathematically proving the necessity of Stage~2 lexical--semantic fusion.
-    \item \textbf{Defeating Domain-Shift False Alarms:} Off-the-shelf \texttt{deepset/deberta-v3-base-injection} flags $91.33\%$ of technical MTEB documents as attacks (`F1 = 67.28\%`, $183.80\text{ ms}$/doc). Vector-Shield Cascade cuts false alarms $12\times$ ($7.53\%$ FPR) while running \textbf{78$\times$ faster} ($2.354\text{ ms}$), attaining \textbf{95.93\% Direct Override recall} and \textbf{89.92\% PoisonedRAG mimicry recall}.
+    \item \textbf{Defeating Domain-Shift False Alarms:} Off-the-shelf \texttt{deepset/deberta-v3-base-injection} flags $91.33\%$ of technical MTEB documents as attacks ($\mathrm{F1} = 67.28\%$, $183.80\text{ ms}$/doc). Vector-Shield Cascade cuts false alarms $12\times$ ($7.53\%$ FPR) while running \textbf{78$\times$ faster} ($2.354\text{ ms}$), attaining \textbf{95.93\% Direct Override recall} and \textbf{89.92\% PoisonedRAG mimicry recall}.
 \end{itemize}
 
 \begin{figure}[H]

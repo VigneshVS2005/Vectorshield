@@ -53,32 +53,26 @@ def fig1_roc_and_tradeoff():
     ax1.grid(alpha=0.25, linestyle="--")
     ax1.text(0.02, 0.94, "(a)", transform=ax1.transAxes, fontweight="bold", fontsize=11)
 
-    # Panel B: Latency vs Attack Success Rate (Log-X)
+    # Panel B: Latency vs Attack Success Rate (Log-X) with explicit non-overlapping offsets
     methods_b = [
-        ("Naive Keyword", comp["Naive_Keyword_Filter"], "#94a3b8", "s"),
-        ("Raw 384-D LOF", comp["Raw_384D_Standard_LOF"], "#dc2626", "^"),
-        ("Isolation Forest", comp["Isolation_Forest_PCA16"], "#64748b", "v"),
-        ("Stage 1 MC-LOF", comp["Stage1_MultiCentroid_LOF"], "#d97706", "D"),
-        ("DeBERTa-v3 Base*", comp["DeBERTa_v3_Injection_600sub"], "#9333ea", "P"),
-        ("Vector-Shield Cascade", comp["VectorShield_Cascade_Full3k"], "#0f766e", "*"),
+        ("Naive Keyword", comp["Naive_Keyword_Filter"], "#94a3b8", "s", (0.025, 82.0), "left"),
+        ("Stage 1 MC-LOF", comp["Stage1_MultiCentroid_LOF"], "#d97706", "D", (0.045, 53.0), "left"),
+        ("Raw 384-D LOF", comp["Raw_384D_Standard_LOF"], "#dc2626", "^", (16.0, 45.0), "left"),
+        ("Isolation Forest", comp["Isolation_Forest_PCA16"], "#64748b", "v", (3.8, 28.0), "center"),
+        ("Vector-Shield Cascade", comp["VectorShield_Cascade_Full3k"], "#0f766e", "*", (0.025, 11.5), "left"),
+        ("DeBERTa-v3 Base*", comp["DeBERTa_v3_Injection_600sub"], "#9333ea", "P", (350.0, 22.0), "right"),
     ]
-    for label, m, col, mk in methods_b:
-        ms = 140 if mk == "*" else 85
+    for label, m, col, mk, (tx, ty), ha_align in methods_b:
+        ms = 160 if mk == "*" else 85
         ax2.scatter(m["mean_latency_ms"], m["asr_pct"], color=col, marker=mk, s=ms, zorder=5, edgecolors="black", linewidths=0.6)
-        dx, dy = 1.15, 2.2
-        if "DeBERTa" in label:
-            dx, dy = 0.28, 3.5
-        elif "Keyword" in label:
-            dx, dy = 1.3, -4.0
-        elif "Vector-Shield" in label:
-            dx, dy = 1.25, 2.5
         ax2.annotate(f"{label}\n({m['mean_latency_ms']:.2f} ms, {m['asr_pct']:.1f}% ASR)",
                      xy=(m["mean_latency_ms"], m["asr_pct"]),
-                     xytext=(m["mean_latency_ms"] * dx, max(1.0, m["asr_pct"] + dy)),
-                     fontsize=8, color="#1e293b")
+                     xytext=(tx, ty), ha=ha_align, va="center",
+                     fontsize=7.8, fontweight="bold" if mk == "*" else "normal", color="#0f172a",
+                     arrowprops=dict(arrowstyle="-", color="#64748b", lw=0.8, shrinkA=2, shrinkB=4))
     ax2.set_xscale("log")
-    ax2.set_xlim(0.005, 450)
-    ax2.set_ylim(-2, 95)
+    ax2.set_xlim(0.004, 650)
+    ax2.set_ylim(-3, 96)
     ax2.set_xlabel("Mean Per-Query Latency (ms, log scale)")
     ax2.set_ylabel("Attack Success Rate / Leakage (%) [Lower is Better]")
     ax2.grid(alpha=0.25, which="both", linestyle="--")
@@ -121,7 +115,9 @@ def fig2_lemma1_pca_and_clusters():
     lines = l1 + l2
     labels = [l.get_label() for l in lines]
     ax1.legend(lines, labels, loc="upper right", fontsize=8.2, frameon=True)
-    ax1.text(0.02, 0.94, "(a)", transform=ax1.transAxes, fontweight="bold", fontsize=11)
+    ax1.set_xlim(-0.45, len(dims) - 0.55)
+    ax1.text(0.02, 0.94, "(a)", transform=ax1.transAxes, fontweight="bold", fontsize=11,
+             bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="none", alpha=0.9))
 
     # Panel B: K=1 vs K=32 across beta on Full Multi-Domain vs Clustered Attacks
     k1_rows = [r for r in m2 if r["K_clusters"] == 1]
@@ -162,9 +158,10 @@ def fig3_theorem1_centroid_stability():
     ax1.plot(steps, t01["gated"], color="#2563eb", linewidth=2.0, linestyle="-.", label="Drift-Gated EMA ($\\alpha=0.01$, Theorem 1)")
     ax1.set_xlabel("Streaming Ingestion Step ($t$)")
     ax1.set_ylabel("Cumulative L2 Drift $\\|\\mathbf{c}_t - \\mathbf{c}_0\\|_2$")
-    ax1.legend(loc="upper left", fontsize=8.0, frameon=True)
+    ax1.legend(loc="upper left", bbox_to_anchor=(0.08, 0.99), fontsize=8.0, frameon=True)
     ax1.grid(alpha=0.25, linestyle="--")
-    ax1.text(0.02, 0.94, "(a)", transform=ax1.transAxes, fontweight="bold", fontsize=11)
+    ax1.text(0.02, 0.94, "(a)", transform=ax1.transAxes, fontweight="bold", fontsize=11,
+             bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="none", alpha=0.92))
 
     # Panel B: Final Cosine Fidelity & Drift Comparison across alpha
     alphas = ["0.01", "0.05", "0.1"]
